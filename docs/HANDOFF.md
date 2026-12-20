@@ -178,3 +178,26 @@ Travaux en cours au 2026-12-20 (fin de journée) :
 - Publication : la v13 reste à pousser sur le dépôt.
 
 Limites des sessions : elles ne peuvent pas changer les réglages GitHub, ouvrir github.io, ni envoyer d'images vers Recraft. Greg teste sur iPhone, sans ordinateur.
+
+## 11. Publication en une commande
+
+Script : `scripts/publish.sh` (dans le dépôt). Il remplace les étapes 3 à 5 de la §10.
+
+```
+scripts/publish.sh [SOURCE] [LIBELLÉ]
+  SOURCE  défaut : /mnt/project-files/deepmine
+  LIBELLÉ texte court pour la PR (ex. « boutique v14 »)
+```
+
+Ce que fait le script, dans l'ordre :
+
+1. Synchronise `app/`, `assets/`, `docs/`, `design/`, `README.md` depuis SOURCE. `sw.js`, `manifest.webmanifest` et `guard.js` vont dans `app/public/` (Vite ne copie que `public/`).
+2. Incrémente la lettre de `VERSION` dans `sw.js` (à partir de celle de `main`) et limite `SHELL` aux fichiers présents dans `dist/`.
+3. Vérifie que chaque import relatif de `src/` existe.
+4. `npm ci`, `npm test`, `npm run build`, puis vérifie `dist/index.html`, `sw.js`, `manifest.webmanifest`, `guard.js`.
+5. Commit sur une branche `claude/publish-<date>`, push, ouvre la PR, l'assigne à Gregoose92.
+6. Attend la CI de la PR (workflow `ci.yml`, 10 min max), puis fusionne en squash si elle est verte. Sinon, la PR reste ouverte.
+
+Options : `DRY_RUN=1` s'arrête après le build ; `NO_MERGE=1` ouvre la PR sans la fusionner.
+
+Gain : une commande au lieu d'une douzaine d'appels. Le déploiement Pages part à la fusion sur `main` (workflow `pages.yml`, environ 1 à 2 min).
