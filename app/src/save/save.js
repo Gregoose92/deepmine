@@ -1,0 +1,134 @@
+// Sauvegarde versionnée (ARCHITECTURE §7). Une migration par version, en chaîne.
+import { rebuildRows, SEED0 } from '../core/game.js';
+
+export const SAVE_VERSION = 9;
+export const SAVE_KEY = 'deepmine';
+
+// migrations[v] transforme un document de version v en version v+1.
+// v1 : une seule colonne. v2 : grille de cailloux. v3 : pioche, convoyeurs, cristaux, objectifs, lastSeen (M1-M8).
+export const migrations = {
+  8: (d) => ({
+    saveVersion: 9,
+    savedAt: d.savedAt,
+    state: { ...d.state, up: { E1: 0, E2: 0, E3: 0, E4: 0, ...d.state.up } },
+  }),
+  7: (d) => {
+    // v7 → v8 : grille 6 × 8. Le tableau en cours est régénéré ; profondeur et ressources sont gardées.
+    const state = rebuildRows({ ...d.state, rows: [] });
+    return { saveVersion: 8, savedAt: d.savedAt, state };
+  },
+  6: (d) => {
+    // v6 → v7 : régénération, sonar, filon doré, Ferveur
+    const s = d.state;
+    const state = {
+      ...s,
+      maxRows: s.rows.map((row) => row.slice()),
+      idleRows: s.rows.map((row) => row.map(() => 0)),
+      golden: null,
+      sonar: null,
+      goldenLeft: 0,
+      fervent: 0,
+      ferveurCd: 0,
+    };
+    return { saveVersion: 7, savedAt: d.savedAt, state };
+  },
+  5: (d) => {
+    // v5 → v6 : brut → cuivre, argent supprimé, foreuses → mineurs, améliorations en catalogue
+    const o = d.state;
+    const up = { A1: Math.max(0, (o.pick ?? 1) - 1), A2: o.minerUp ?? 0, B1: 0, B2: 0, B3: 0, C1: 0, C2: 0, D1: 0, D2: 0 };
+    const state = {
+      wallet: { cuivre: Math.floor(o.ore ?? 0), fer: 0, or: 0, cristal: 0 },
+      up,
+      miners: (o.miners ?? 0) + (o.drills ?? 0),
+      trained: { foreur: o.trained?.foreur ?? 0, prospecteur: o.trained?.prospecteur ?? 0 },
+      minerAcc: 0,
+      totalMined: o.totalDug ?? 0,
+      tick: o.tick ?? 0,
+      seed: o.seed,
+      rowsCleared: o.rowsCleared ?? 0,
+      rows: o.rows ?? [],
+      crystals: o.crystals ?? 0,
+      maxDepth: o.maxDepth ?? 0,
+      goals: o.goals ?? { dug100: false, drills10: false, p1: false },
+      surface: o.surface ?? {},
+      lastSeen: o.lastSeen ?? null,
+    };
+    return { saveVersion: 6, savedAt: d.savedAt, state };
+  },
+  4: (d) => ({
+    saveVersion: 5,
+    savedAt: d.savedAt,
+    state: { ...d.state, trained: { foreur: 0, prospecteur: 0, porteur: 0 } },
+  }),
+  3: (d) => ({
+    saveVersion: 4,
+    savedAt: d.savedAt,
+    state: { ...d.state, miners: 0, minerUp: 0, minerAcc: 0, surface: {}, crystals: d.state.crystals ?? 0 },
+  }),
+  2: (d) => {
+    const s = d.state;
+    const state = {
+      ...s,
+      pick: 1,
+      convs: 0,
+      crystals: 0,
+      maxDepth: (s.rowsCleared ?? 0) * 5,
+      goals: { dug100: false, drills10: false, p1: false },
+      lastSeen: Date.parse(d.savedAt) || null,
+    };
+    return { saveVersion: 3, savedAt: d.savedAt, state };
+  },
+  1: (d) => {
+    const { layer = 0, hp, ...rest } = d.state;
+    const state = rebuildRows({ ...rest, rowsCleared: layer, rows: [], seed: SEED0 });
+    return { saveVersion: 2, savedAt: d.savedAt, state };
+  },
+};
+
+export function migrate(doc) {
+  let d = doc;
+  while (d.saveVersion < SAVE_VERSION) {
+    const step = migrations[d.saveVersion];
+    if (!step) throw new Error(`Pas de migration depuis la version ${d.saveVersion}`);
+    d = step(d);
+  }
+  if (d.saveVersion !== SAVE_VERSION) throw new Error('Sauvegarde d’une version future');
+  return d;
+}
+
+export function serialize(state, now = new Date()) {
+  return JSON.stringify({ saveVersion: SAVE_VERSION, savedAt: now.toISOString(), state });
+}
+
+export function deserialize(text) {
+  return migrate(JSON.parse(text)).state;
+}
+
+export const BACKUP_KEY = 'deepmine.backup';
+
+// Charge la sauvegarde ; si elle est illisible, repart de la copie de secours.
+export function loadState(storage) {
+  for (const key of [SAVE_KEY, BACKUP_KEY]) {
+    try {
+      const text = storage.getItem(key);
+      if (text) return deserialize(text);
+    } catch {
+      // document illisible ou version inconnue : on essaie la copie suivante
+    }
+  }
+  return null;
+}
+
+// Écrit la sauvegarde et garde l'ancienne version (si lisible) comme copie de secours.
+export function saveState(storage, state) {
+  const previous = storage.getItem(SAVE_KEY);
+  if (previous) {
+    try {
+      deserialize(previous);
+      storage.setItem(BACKUP_KEY, previous);
+    } catch {
+      // l'ancienne sauvegarde est déjà illisible : on ne l'écrase pas en backup
+    }
+  }
+  storage.setItem(SAVE_KEY, serialize(state));
+}
