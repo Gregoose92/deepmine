@@ -1,87 +1,102 @@
 # Architecture : DeepMine
 
-> Mis à jour le 2026-12-20 pour refléter le code réel (JavaScript, pas TypeScript).
+> Réécrit le 2026-12-20 à partir du code (sauvegarde v12).
 
-## 1. Principe directeur
+## 1. Principe
 
-La logique de jeu est pure et testable (`core/`). Le rendu, l'interface et la persistance dépendent d'elle, jamais l'inverse. Changer de moteur ne doit pas réécrire les équations.
+La logique de jeu est **pure** (`core/game.js`) : aucun DOM, aucun canevas, aucun `Math.random` (graine dans l'état), aucun `Date.now`. Le rendu, l'interface et la sauvegarde dépendent d'elle, jamais l'inverse. Changer de moteur ne doit pas réécrire les équations.
 
-## 2. Vue d'ensemble
+## 2. Couches
 
 ```
-┌───────────────────────────────────────────────┐
-│  RENDU & INTERFACE      render/ · app/main.js │  Canvas 2D, boutique HTML, effets
-└───────▲──────────────────────────┬────────────┘
-        │ lecture de l'état        │ actions (tap, achats)
-┌───────┴──────────────────────────▼────────────┐
-│  BOUCLE 10 Hz           app/main.js           │  accumulateur, file d'actions
-└───────▲──────────────────────────┬────────────┘
-        │                          │
-┌───────┴──────────────────────────▼────────────┐
-│  LOGIQUE PURE           core/game.js          │  état, dégâts, minerais, mineurs,
-│                                               │  paliers, remontée, hors-ligne
-└───────▲──────────────────────────┬────────────┘
-        │                          │
-┌───────┴──────────────────────────▼────────────┐
-│  PERSISTANCE            save/save.js          │  saveVersion, migrations, backup
-└───────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────┐
+│ INTERFACE     app/index.html + app/src/app/main.js │ HUD, boutique (4 onglets), bannières,
+│                                                    │ modale hors-ligne, entrées tactiles
+├────────────────────────────────────────────────────┤
+│ RENDU         app/src/render/                      │ view.js (grille, hit-test),
+│                                                    │ hud-fx.js (jauge, effets), theme.js
+├────────────────────────────────────────────────────┤
+│ BOUCLE        main.js : requestAnimationFrame      │ accumulateur → tick() tous les 0,1 s
+│                                                    │ file d'actions bornée (64)
+├────────────────────────────────────────────────────┤
+│ LOGIQUE PURE  app/src/core/game.js                 │ état, dégâts, tirages, achats, trésors,
+│                                                    │ événements, succès, remontée, hors-ligne
+├────────────────────────────────────────────────────┤
+│ SAUVEGARDE    app/src/save/save.js                 │ version, migrations, validation, copies
+└────────────────────────────────────────────────────┘
 ```
-
-## 3. Arborescence réelle
-
-Voir [HANDOFF §2](HANDOFF.md). Le plan cible en TypeScript (`core/tick.ts`, `data/`, `tests/save/`) est abandonné pour la phase 1. Les modules sont regroupés dans `core/game.js` et `app/main.js`.
-
-## 4. Règles de dépendance
 
 | De | Vers | Autorisé |
 |---|---|---|
-| `render/` | `core/` | Oui |
 | `app/` | `core/`, `save/`, `render/` | Oui |
-| `save/` | `core/` (grille) | Oui |
-| `core/` | rien | Aucune dépendance (ni DOM, ni canevas) |
+| `render/` | `core/` | Oui |
+| `save/` | `core/` (`rebuildRows`) | Oui |
+| `core/` | rien | Aucune dépendance |
 
-## 5. Boucle de temps
+## 3. Boucle de temps
 
-- Tick logique : `TICK_SEC = 0,1 s`. Accumulateur dans `main.js`, indépendant du framerate.
-- Les actions du joueur (tap, achat) sont appliquées au prochain tick via `applyAction`.
-- Les coups des mineurs sont calculés dans `tick` (`minerAcc`) et renvoyés à l'appelant pour l'effet visuel.
-- Régénération : une case blessée reprend 5 % de ses PV max par seconde après 10 s sans coup (`regen`).
+- `TICK_SEC = 0,1 s`. Le rendu tourne à la fréquence de l'écran, la logique avance par pas fixes.
+- Entrées (tap, achats, boosts) : mises en file puis appliquées via `applyAction(state, action)`.
+- `tick(state)` renvoie ce qui s'est passé (coups des mineurs, tableaux cassés, pépites, trésors, jalons, objectifs) pour que le rendu l'anime.
+- Mineurs : leurs dégâts s'accumulent dans `minerAcc` et partent **par paquets** (un coup prend tout le dégât disponible, plafonné aux PV de la case). Sans ça, la simulation et les téléphones ralentissaient avec des centaines de mineurs.
+- Une erreur dans une image est journalisée et la boucle continue.
 
-## 6. Nombres
+## 4. État et aléatoire
 
-- Phase 1 : valeurs en `number`. `core/bignum.js` fournit `fmt()` (K, M, B, T, puis notation 1,2e15).
-- Avant la phase 2 : remplacer le corps par break_infinity.js (mantisse et exposant).
-- Pas de nombre brut hors de ce module pour l'affichage.
+- Tout l'état est un objet JSON sérialisable (`createState`). Aucune donnée dérivée n'est sauvegardée (skins, couche, stade, capacités se recalculent).
+- Aléatoire : `nextRandom(state)` (mulberry32 sur `state.seed`). Une même graine rejoue la même partie, ce qui rend les tests et la simulation déterministes.
 
-## 7. Sauvegarde
+## 5. Nombres
+
+- Valeurs en `number` (précis jusqu'à ~9e15). `core/bignum.js` fournit `fmt()` : K, M, B, T puis `1,2e15`, et `0` pour une valeur non finie.
+- Avant que les nombres dépassent 1e15 (phase 2) : passer à break_infinity.js.
+
+## 6. Sauvegarde
 
 ```json
-{
-  "saveVersion": 9,
-  "savedAt": "2026-12-20T00:00:00Z",
-  "state": { "...": "..." }
-}
+{ "saveVersion": 12, "savedAt": "2026-12-20T07:00:00.000Z", "state": { "...": "..." } }
 ```
 
-- Clé `deepmine`, copie de secours `deepmine.backup`.
-- Une migration par version dans `save/save.js` (`migrations[v]` transforme v en v+1), appliquée en chaîne.
-- Version future : refusée. Corruption : repli sur la copie.
-- Toute migration vient avec son test dans `tests/game.test.js`.
-
-## 8. Calcul hors-ligne
-
-| Paramètre | Valeur |
+| Élément | Règle |
 |---|---|
-| Plafond | 8 h (12 h avec le nœud 6) |
-| Méthode | `dégâts/s des mineurs × min(Δt, plafond) × multiplicateur`, sans simulation case par case |
-| Filons | Exclus |
-| Affichage | Écran de retour avec le gain |
+| Stockage | `localStorage` |
+| Clé principale | `deepmine` |
+| Copie de secours | `deepmine.backup` : la sauvegarde lisible précédente |
+| Copies horaires | `deepmine.bak.0` à `.2` (une par heure, 3 en rotation), horodatage `deepmine.bak.t` |
+| Écriture | Toutes les 5 s et quand l'app passe en arrière-plan (`visibilitychange`) |
+| Validation | Un nombre non fini ou `null` est refusé, avant et après migration. Un état invalide n'est pas écrit |
+| Chargement | Essaie la principale, puis la copie de secours, puis les copies horaires |
+| Migrations | `migrations[v]` transforme v en v+1, en chaîne depuis v1. Version future : refusée |
 
-## 9. Décisions techniques
+| Version | Ajout |
+|---|---|
+| 2 | Grille de cailloux |
+| 3 | Pioche, cristaux, objectifs, `lastSeen` |
+| 6 | Brut → cuivre, foreuses → mineurs (fin de l'argent) |
+| 8 | Grille 6 × 8 (tableau régénéré) |
+| 9 | Améliorations E1 à E4 |
+| 10 | Trésors, musée, gemmes, reliques, rune |
+| 11 | Options v4/v5, boosts, succès, autoclick, tunnelier |
+| 12 | Profondeur : jalons, bonus 100 m, événements, taupe (pas de récompense rétroactive) |
 
-| Sujet | Choix en vigueur | Raison |
+## 7. Hors-ligne
+
+Au lancement, si la dernière visite date de plus d'une minute : `offline(state, écart)` ajoute `dégâts/s des mineurs × min(écart, plafond) × multiplicateur` en minerais, sans casser de cailloux (donc sans profondeur, trésors ni filons). Plafond : 8 h, 12 h avec le nœud 6. Une modale affiche le gain.
+
+## 8. Build et déploiement
+
+| Où | Quoi |
+|---|---|
+| Copie de travail (`/mnt/project-files/deepmine/app/`) | Site statique + `package.json` minimal (`npm test`, `build` = vérification de syntaxe + tests) |
+| Dépôt `gregoose92/deepmine` | `package.json` racine (Vite 6), `vite.config.js` (`root: 'app'`, `base: '/deepmine/'`, `publicDir: 'public'`, sortie `dist/`), workflow `.github/workflows/pages.yml` |
+| Assets | Chargés par URL (`assets/...`) : ils doivent être dans `app/public/assets/` du dépôt pour être copiés dans `dist/` |
+
+## 9. Choix techniques
+
+| Sujet | Choix | Raison |
 |---|---|---|
-| Moteur | Canvas 2D nu | Prototype déjà en place, pas besoin de moteur (D1) |
-| Langage | JavaScript (modules ES) | Simplicité, pas de build complexe ; TypeScript possible plus tard |
-| Build | Vite (dépôt) + tests `node --test` | Déploiement GitHub Pages |
-| Stockage | `localStorage` (clé `deepmine`) | Suffisant en PWA ; Capacitor Preferences en phase 4 |
+| Moteur | Canvas 2D nu | Suffisant, léger. Phaser seulement si besoin plus tard |
+| Langage | JavaScript, modules ES | Pas de compilation. TypeScript possible plus tard |
+| Tests | `node --test` | Aucune dépendance |
+| PWA | Méta Apple seulement | Manifeste et service worker à faire (AUDIT point 6) |
+| Native | Capacitor en phase 4 | Même code web |

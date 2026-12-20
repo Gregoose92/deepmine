@@ -1,73 +1,72 @@
 # Roadmap : DeepMine
 
-> Mise à jour le 2026-12-20. Une phase ne commence que lorsque la précédente remplit ses critères de sortie.
-
-## Vue d'ensemble
+> Mise à jour le 2026-12-20. Une phase se termine quand ses critères de sortie sont remplis.
 
 ```
-Phase 1          Phase 2              Phase 3                Phase 4
-Prototype   ──►  Automatisation  ──►  Contenu & prestige ──► Mise en store
-[ ≈ fini ]       [ partielle  ]       [ partielle       ]    [ à venir ]
+Phase 1            Phase 2               Phase 3                 Phase 4
+Prototype     ──►  Automatisation   ──►  Contenu & prestige ──►  Mise en store
+[ fait ]           [ presque fait ]      [ bien avancée ]        [ à venir ]
 ```
 
-## Phase 1 · Prototype jouable
+## Phase 1 · Prototype jouable ✅
 
 | Tâche | Statut |
 |---|---|
-| Choix du moteur et de la plateforme | ✅ Canvas 2D, PWA iPhone (D1, D2) |
-| Squelette, tests qui tournent | ✅ `npm test` |
-| Logique pure : état, tick 10 Hz, production | ✅ |
-| Tap : creuser une case, minerais | ✅ Grille 6 × 8 |
-| Mineurs : achat et amélioration | ✅ (remplacent la foreuse) |
-| Sauvegarde versionnée | ✅ v9 + copie de secours |
-| Affichage minimal, cibles 44 pt | ✅ Cases ~65 pt, boutons ≥ 44 pt |
-| Vérification sur vrai iPhone | ⏳ |
+| PWA iPhone en Canvas 2D | ✅ |
+| Logique pure, tick 10 Hz, tests | ✅ |
+| Grille de cailloux, descente par tableau | ✅ |
+| Sauvegarde versionnée avec copies | ✅ v12 |
+| Publication sur GitHub Pages | ✅ |
 
-**Critère de sortie** : creuser, acheter un mineur, fermer l'app, revenir et retrouver sa progression. ✅ (à confirmer sur iPhone).
+Critère : creuser, acheter un mineur, fermer, revenir et retrouver sa progression. ✅
 
 ## Phase 2 · Automatisation
 
 | Tâche | Statut |
 |---|---|
-| Machines | ◐ Mineurs en place. Convoyeur, fonderie et vente retirés du design |
-| Upgrades avec coûts croissants | ✅ Monnaie fixe par amélioration |
-| Formation et spécialisations | ✅ |
-| Grands nombres validés | ⏳ `number` seulement, break_infinity à faire |
-| Hors-ligne plafonné + écran de retour | ✅ Plafond 8 h |
-| Équilibrage initial | ✅ Balance v2 (29 min pour P1) |
+| Mineurs : achat, niveaux, formation, spécialisations, options | ✅ |
+| Améliorations à monnaie fixe, milestones | ✅ |
+| Hors-ligne plafonné + écran de retour | ✅ |
+| Équilibrage mesuré par simulation | ✅ P1 ≈ 30 min, remontée ≈ 1 h 45 |
+| Robustesse (audit 1 à 5) | ✅ |
+| Corriger les bugs Surchauffe/Ruée et diamants (HANDOFF §5) | ⏳ |
+| Manifeste PWA, service worker, CSP | ⏳ |
+| Grands nombres (break_infinity) | ⏳ |
+| Test sur vrai iPhone | ⏳ |
 
-**Critère de sortie** : une session de 30 min est autonome et la progression ne bloque pas. ◐ À valider par le test de jeu.
+Critère : une session de 30 min est autonome et rien ne bloque. À valider sur iPhone.
 
 ## Phase 3 · Contenu et prestige
 
 | Tâche | Statut |
 |---|---|
-| Paliers P0 à P3 et 4 minerais | ✅ |
-| Nouveaux minerais avec rendu lumineux | ◐ Style v4, à compléter sur les minerais |
-| Remontée, diamants, arbre de surface | ✅ 11 nœuds sur 12 |
-| Objectifs et filons dorés | ✅ |
-| Audio et retours haptiques | ⏳ |
-| Migrations testées | ✅ Tests v5→v6 et v7→v8 ; v8→v9 à ajouter |
+| 4 paliers, 4 minerais, couches nommées | ✅ |
+| Trésors et collection | ✅ |
+| Jalons, records, événements | ✅ |
+| Remontée et arbre de surface | ✅ (sonar à brancher) |
+| Succès, objectifs, boosts | ✅ |
+| Skins des mineurs (15) | ✅ |
+| Types de mineurs avancés (GDD §10) | ⏳ Spécifié |
+| Cailloux Gemini, jauge habillée (fill, curseur, jalons, record) | ⏳ Assets prêts |
+| Audio, vibrations, écran Réglages | ⏳ |
 
-**Critère de sortie** : un cycle complet tap, automatisation, palier, remontée est jouable de bout en bout. ◐ Presque.
+Critère : un cycle complet tap, automatisation, palier, remontée, sans bug bloquant.
 
 ## Phase 4 · Mise en store
 
 | Tâche | Statut |
 |---|---|
-| Icônes, splash, captures | ⏳ Icône `assets/icon.svg` v4 à produire en PNG |
-| Build Android et iOS via Capacitor | ⏳ |
-| Tests internes (TestFlight, Play interne) | ⏳ |
-| Textes, politique de confidentialité, fiches | ⏳ |
+| Icône, splash, captures | ⏳ |
+| Build iOS (Capacitor), TestFlight | ⏳ |
+| Fiche store, politique de confidentialité | ⏳ |
 | Monétisation | Aucune (décision de Greg) |
 
 ## Journal
 
-| Date | Événement |
+| Date | Étape |
 |---|---|
-| 2026-12-19 | Création de la documentation de base |
-| 2026-12-19 | Plan phase 1 en PWA, décisions D1 à D11 |
-| 2026-12-19 | Économie multi-minerais (spec v3), mineurs, remontée, boutique |
-| 2026-12-20 | Grille 6 × 8, barres de PV retirées, boutique 3 onglets, sauvegarde v8 puis v9 |
-| 2026-12-20 | Équilibrage v1 puis v2 (P1 en 29 min, premier prestige ≈ 1 h 55) |
-| 2026-12-20 | Documentation de reprise (HANDOFF) |
+| 2026-12-19 | Docs, plan phase 1, premier jouable (artefact) |
+| 2026-12-19 | Grille de cailloux, spec v2 (PV, mineurs, remontée), style v4, économie 4 minerais |
+| 2026-12-20 | Grille 6 × 8, boutique à onglets, équilibrage v1 et v2, publication GitHub Pages |
+| 2026-12-20 | Trésors (v10), options v4/v5 (v11), assets Gemini, profondeur (v12), audit et correctifs |
+| 2026-12-20 | Réécriture complète de la documentation |

@@ -72,7 +72,18 @@ export const OPTIONS_ORIG = {
   X5: { name: 'Galerie', cur: 'fer', base: 1500, growth: 1.6, max: 5, unlock: 1, eff: (l) => `+${10 * l} % de cadence des mineurs` },
   X6: { name: 'Boussole à trésors', cur: 'or', base: 1000, growth: 1.5, max: 10, unlock: 2, eff: (l) => `+${(0.25 * l).toFixed(2)} % de pépite géante et de relique` },
 };
-export const ALL_UPGRADES = { ...UPGRADES, ...MINER_UPGRADES, ...OPTIONS_TAP, ...OPTIONS_MINER, ...OPTIONS_ORIG };
+// GDD §11 : arbres par type de mineur (T1–T8). needTrained : au moins un mineur formé ; needStage : stade minimal.
+export const OPTIONS_TYPE = {
+  T1: { name: 'Équipe I', cur: 'cuivre', base: 300, growth: 1.4, max: 10, unlock: 0, after: ['B3', 1], eff: (l) => `+${(0.5 * l).toFixed(1)} % dégâts par mineur de base` },
+  T2: { name: 'Équipe II', cur: 'fer', base: 1200, growth: 1.5, max: 10, unlock: 1, eff: (l) => `+${(0.5 * l).toFixed(1)} % dégâts des mineurs de base` },
+  T3: { name: 'Forage I', cur: 'cuivre', base: 500, growth: 1.4, max: 10, unlock: 0, needTrained: 'foreur', eff: (l) => `+${5 * l} % dégâts/s des foreurs` },
+  T4: { name: 'Forage II', cur: 'fer', base: 2000, growth: 1.5, max: 10, unlock: 1, needTrained: 'foreur', eff: (l) => `+${5 * l} % dégâts/s des foreurs` },
+  T5: { name: 'Concentration', cur: 'or', base: 4000, growth: 1.5, max: 5, unlock: 2, needStage: 2, eff: (l) => `+${l} s de Forage` },
+  T6: { name: 'Flair I', cur: 'cuivre', base: 400, growth: 1.4, max: 10, unlock: 0, needTrained: 'prospecteur', eff: (l) => `+${(0.5 * l).toFixed(1)} % de chance de trésor` },
+  T7: { name: 'Flair II', cur: 'fer', base: 1500, growth: 1.4, max: 10, unlock: 1, needTrained: 'prospecteur', eff: (l) => `+${(0.5 * l).toFixed(1)} % de chance de filon` },
+  T8: { name: 'Sonde', cur: 'or', base: 5000, growth: 1.5, max: 5, unlock: 2, needStage: 2, eff: (l) => `+${l} s de Détecteur (à venir)` },
+};
+export const ALL_UPGRADES = { ...UPGRADES, ...MINER_UPGRADES, ...OPTIONS_TAP, ...OPTIONS_MINER, ...OPTIONS_ORIG, ...OPTIONS_TYPE };
 
 // Arbre de surface (diamants). Effets branchés : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12. Sonar (11) : visuel, pas encore.
 export const SURFACE = [
@@ -90,7 +101,7 @@ export const SURFACE = [
   { id: 12, name: 'Cœur de mine', effect: '+5 % sur toutes les branches', cost: 8, branch: 'Final', req: 10, live: true },
 ];
 
-export const PV_BASE = 2300;
+export const PV_BASE = 2280;
 export const PRESTIGE_MIN_M = 520;
 
 export function pvMax(depthMeters) {
@@ -134,7 +145,7 @@ export function rebuildRows(state) {
 export function createState(seed = SEED0, carry = {}) {
   const state = rebuildRows({
     wallet: { cuivre: 0, fer: 0, or: 0, cristal: 0 },
-    up: { A1: 0, A2: 0, B1: 0, B2: 0, B3: 0, C1: 0, C2: 0, D1: 0, D2: 0, E1: 0, E2: 0, E3: 0, E4: 0, A4: 0, A5: 0, A6: 0, A7: 0, B4: 0, B5: 0, B6: 0, M1: 0, M2: 0, M3: 0, M4: 0 },
+    up: { A1: 0, A2: 0, B1: 0, B2: 0, B3: 0, C1: 0, C2: 0, D1: 0, D2: 0, E1: 0, E2: 0, E3: 0, E4: 0, A4: 0, A5: 0, A6: 0, A7: 0, B4: 0, B5: 0, B6: 0, M1: 0, M2: 0, M3: 0, M4: 0, T1: 0, T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0, T8: 0 },
     miners: 0,
     trained: { foreur: 0, prospecteur: 0 },
     minerAcc: 0,
@@ -161,8 +172,12 @@ export function createState(seed = SEED0, carry = {}) {
     ruee: 0, rueeCd: 0,    // boost Ruée : critique ×2 pendant 20 s, recharge 240 s
     autoAcc: 0,            // accumulateur de l'autoclick
     tunnelT: 20,           // secondes avant le prochain Tunnelier (X3)
+    capT: { team: 30, forage: 90, forageLeft: 0 }, // capacités des mineurs (GDD §11), états de partie
+    jalon: 0,              // jalons de 50 m déjà réclamés dans cette partie
+    dmg100: 0,             // +1 % de dégâts par 100 m (plafond 10), remis au prestige
+    ev: { id: null, left: 0 }, // événement de profondeur actif (un seul)
+    taupe: null,           // { r, c, t } : taupe à toucher (événement)
     boomCount: 0,          // coups réussis avant la prochaine détonation (X1)
-    tunnelT: 20,           // secondes avant le prochain Tunnelier (X3)
     boomCount: 0,          // coups réussis avant la prochaine détonation (X1)
     ...carry,
   });
@@ -204,14 +219,19 @@ export function oreShares(state) {
 export function multiplier(state) {
   const surf = surfaceOwned(state, 3) ? 1.1 : 1;
   const veine = state.veineLeft > 0 ? 2 : 1;
-  const minBonus = Math.min(0.3, successBonus(state).min + 0.02 * (state.up.X4 || 0)); // succès + chariot, plafond +30 %
-  return (1 + M.crystalBonus * state.crystals) * surf * coreBonus(state) * veine * (1 + minBonus);
+  const minBonus = Math.min(0.3, successBonus(state).min + 0.02 * (state.up.X4 || 0) + 0.01 * recordBonusPct(state)); // succès + chariot, plafond +30 %
+  return (1 + M.crystalBonus * state.crystals) * surf * coreBonus(state) * veine * (1 + minBonus) * teamSynergy(state);
 }
 
 // Dépose un gain en minerais, réparti selon la table (valeur espérée, déterministe).
 export function deposit(state, amount) {
+  if (!Number.isFinite(amount)) return;   // une valeur non finie n'entre jamais dans le portefeuille
   const shares = oreShares(state);
-  ORES.forEach((ore, i) => { state.wallet[ore] += amount * shares[i] * (1 + collectionBonus(state, i)); });
+  const ev = state.ev ? state.ev.id : null;
+  ORES.forEach((ore, i) => {
+    const evx = (ev === 'filon' && ore === 'fer') || (ev === 'veine' && ore === 'cristal') ? 2 : 1;
+    state.wallet[ore] += amount * shares[i] * (1 + collectionBonus(state, i)) * evx;
+  });
   state.totalMined += amount;
 }
 
@@ -228,12 +248,12 @@ export function fervor(state) {
 // doublée pour la part de prospecteurs.
 export function minerFilonChance(state) {
   const prosp = state.miners > 0 ? state.trained.prospecteur / state.miners : 0;
-  return 0.5 * filonChance(state) * (1 + prosp) + 0.01 * state.up.E2;
+  return 0.5 * filonChance(state) * (1 + prosp) + 0.01 * state.up.E2 + 0.005 * (state.up.T7 || 0);
 }
 
 export function tapPower(state) {
   const base = 1 + state.up.A1 + 5 * state.up.B1 + 25 * state.up.C1 + 100 * state.up.D2;
-  return Math.max(1, Math.round(base * (surfaceOwned(state, 1) ? 1.1 : 1) * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.tap) * (1 + successBonus(state).dmg)));
+  return Math.max(1, Math.round(base * (surfaceOwned(state, 1) ? 1.1 : 1) * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.tap) * (1 + successBonus(state).dmg) * (1 + 0.01 * Math.min(10, state.dmg100 || 0))));
 }
 
 // Creuse (r, c). Chaque point de dégât dépose des minerais. Pépite à la destruction.
@@ -279,8 +299,11 @@ export function dig(state, r, c, power, { tap = false, luckBoost = 1 } = {}) {
   let rowDone = false;
   if (state.rows.every((rw) => rw.every((hp) => hp <= 0))) {
     state.rowsCleared += 1;
+    if (state.ev && state.ev.id === 'geode') { state.rowsCleared += 1; endEvent(state); } // géode : ce tableau compte pour 2
+    if (nextRandom(state) < Math.min(0.10, 0.005 * state.trained.foreur)) state.rowsCleared += 1; // tableau bonus des foreurs (+5 m)
     rebuildRows(state);
     rowDone = true;
+    rollEvent(state);
   }
   return { hit, gain, filon, rowDone, pepite, treasure };
 }
@@ -299,12 +322,14 @@ export function minerDps(state) {
   const perMiner = 1 + state.up.A2 + 5 * state.up.B2 + 25 * state.up.C2;
   const surf = surfaceOwned(state, 7) ? 1.1 : 1;
   const t = state.trained;
-  const weight = untrainedMiners(state) + t.foreur * M.spec.weights.foreur + t.prospecteur * M.spec.weights.prospecteur;
+  const capMul = minerCapMultiplier(state);
+  const weight = untrainedMiners(state) + t.foreur * M.spec.weights.foreur * capMul.foreur + t.prospecteur * M.spec.weights.prospecteur;
+  const passive = minerPassive(state);
   const cadence = 1 + 0.05 * state.up.E1;
   const team = (1 + 0.05 * state.up.E3) * (1 + 0.15 * state.up.E4);
   const o = optEffects(state);
   const crit = 1 + o.mineCrit * (o.mineCritMult - 1);      // dégâts moyens attendus (déterministe)
-  return weight * perMiner * surf * cadence * (1 + o.mineCadence) * team * crit * (1 + o.mineZone) * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.miner) * (1 + successBonus(state).mdmg);
+  return passive * weight * perMiner * surf * cadence * (1 + o.mineCadence) * team * crit * (1 + o.mineZone) * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.miner) * (1 + successBonus(state).mdmg) * (state.ev && state.ev.id === 'source' ? 1.5 : 1);
 }
 
 export function upgradeCost(state, code) {
@@ -320,6 +345,8 @@ export function palierUnlocked(state, code) {
   if (u.after && state.up[u.after[0]] < u.after[1]) return false;
   if (u.needMiner && state.miners < 1) return false;
   if (u.minMiners && state.miners < u.minMiners) return false;
+  if (u.needTrained && state.trained[u.needTrained] < 1) return false;
+  if (u.needStage && minerStage(state) < u.needStage) return false;
   return true;
 }
 
@@ -332,7 +359,7 @@ export function buyUpgrade(state, code) {
   const u = ALL_UPGRADES[code];
   if (!u || state.up[code] >= u.max || !palierUnlocked(state, code)) return false;
   const cost = upgradeCost(state, code);
-  if (state.wallet[u.cur] < cost) return false;
+  if (!Number.isFinite(state.wallet[u.cur]) || state.wallet[u.cur] < cost) return false;
   state.wallet[u.cur] -= cost;
   state.up[code] += 1;
   return true;
@@ -343,7 +370,7 @@ export function minerCost(n) {
 }
 export function buyMiner(state) {
   const cost = minerCost(state.miners);
-  if (state.wallet.cuivre < cost) return false;
+  if (!Number.isFinite(state.wallet.cuivre) || state.wallet.cuivre < cost) return false;
   state.wallet.cuivre -= cost;
   state.miners += 1;
   return true;
@@ -359,7 +386,7 @@ export function canSpecialize(state) {
 export function buySpec(state, spec) {
   if (!(spec in M.spec.weights) || !canSpecialize(state)) return false;
   const cost = specCost(state);
-  if (state.wallet.or < cost) return false;
+  if (!Number.isFinite(state.wallet.or) || state.wallet.or < cost) return false;
   state.wallet.or -= cost;
   state.trained[spec] += 1;
   return true;
@@ -445,14 +472,17 @@ export const RUNE_S = 30;
 export const RELIC_KINDS = ['tap', 'miner', 'filon'];
 export const RELIC_LABEL = { tap: 'dégâts du tap', miner: 'dégâts des mineurs', filon: 'chance de filon' };
 
-export function rollTreasure(state, pal) {
+export function rollTreasure(state, pal, noNothing = false) {
   const t = { ...TREASURE_TABLE[pal] };
   const boussole = 0.0025 * (state.up.X6 || 0);
   if (boussole) { if (t['pepite-geante']) t['pepite-geante'] += boussole; if (t.relique) t.relique += boussole; }
   const sum = Object.values(t).reduce((a, b) => a + b, 0);
-  const lampe = 0.0025 * (state.up.X2 || 0);   // ajoute lampe à la chance totale, répartie au prorata
+  const lampe = 0.0025 * (state.up.X2 || 0) + 0.005 * (state.up.T6 || 0);   // lampe et Flair I : chance totale, répartie au prorata
+  if (t.geode) t.geode += Math.min(0.1, 0.01 * state.trained.prospecteur);   // géodes : +1 % par prospecteur, plafond 10 %
   const factor = (sum + lampe) / sum;
-  let x = nextRandom(state);
+  const total = sum * factor;
+  // noNothing : tirage parmi les trésors seuls (jalons, GDD §10)
+  let x = nextRandom(state) * (noNothing ? total : 1);
   for (const k of TREASURE_ORDER) {
     const p = (t[k] || 0) * factor;
     if (x < p) return k;
@@ -564,6 +594,11 @@ export function performTap(state, r, c) {
   res.crit = crit;
   res.neigh = [];
   res.treasures = res.treasure ? [res.treasure] : [];
+  if (state.taupe && state.taupe.r === r && state.taupe.c === c) {   // taupe : 5 × PV max de minerais
+    deposit(state, 5 * layerHp(state.rowsCleared));
+    res.taupe = true;
+    endEvent(state);
+  }
   if (res.hit <= 0) return res;                           // case déjà cassée : rien
   state.stat.taps += 1;
   // Voisins (4 cases, 8 avec B6), chance par case, même dégât
@@ -598,6 +633,148 @@ function strike(state, r, c, power, res) {
   return { r, c, dmg: d.hit, filon: d.filon, crit: false, boom: false };
 }
 
+// ---- Types de mineurs (GDD §11) : passifs, actives automatiques, synergies ----
+export function minerPassive(state) {
+  const u = state.up, m = (c) => milestone(u[c] || 0);
+  const untr = untrainedMiners(state);
+  const team = Math.min(0.15, 0.005 * Math.max(0, untr - 1)) + 0.005 * (u.T1 * m('T1') + u.T2 * m('T2'));
+  const binome = state.trained.foreur >= 5 && state.trained.prospecteur >= 5 ? 0.10 : 0;   // synergie Binôme
+  return 1 + team + binome;
+}
+export function minerCapMultiplier(state) {
+  const u = state.up, m = (c) => milestone(u[c] || 0);
+  const fmul = 1 + 0.05 * u.T3 * m('T3') + 0.05 * u.T4 * m('T4');
+  return { foreur: fmul * (state.capT && state.capT.forageLeft > 0 ? 2 : 1) };   // Forage : ×2 pendant sa durée
+}
+// Équipe complète (5 de base, 5 foreurs, 5 prospecteurs) : +5 % de minerais.
+export function teamSynergy(state) {
+  const t = state.trained, untr = untrainedMiners(state);
+  return untr >= 5 && t.foreur >= 5 && t.prospecteur >= 5 ? 1.05 : 1;
+}
+// Actives automatiques (stade 2 et plus) : Coup d'équipe et Forage. Le Détecteur n'a pas d'effet pour l'instant.
+export function tickCapacities(state) {
+  const out = [];
+  if (!state.capT || state.miners < 1) return out;
+  const stage = minerStage(state);
+  if (stage < 2) return out;
+  const cap = state.capT;
+  // Forage : durée puis recharge (90 s)
+  if (cap.forageLeft > 0) cap.forageLeft = Math.max(0, cap.forageLeft - TICK_SEC);
+  else {
+    cap.forage -= TICK_SEC;
+    if (cap.forage <= 0) {
+      cap.forageLeft = (stage >= 3 ? 20 : 15) + (state.up.T5 || 0);
+      cap.forage = 90;
+    }
+  }
+  // Coup d'équipe : 3 coups sur une case (stade 2), recharge 30 s ; 25 s au stade 3 ; ligne de 4 au stade 4
+  cap.team -= TICK_SEC;
+  if (cap.team <= 0) {
+    cap.team = stage >= 3 ? 25 : 30;
+    const power = tapPower(state);
+    if (stage >= 4) {
+      const ri = Math.floor(nextRandom(state) * state.rows.length);
+      const start = Math.floor(nextRandom(state) * (COLS - 3));
+      for (let c = start; c < start + 4; c++) {
+        if (!state.rows[ri] || state.rows[ri][c] <= 0) continue;
+        const d = dig(state, ri, c, power, { tap: true });
+        if (d.hit > 0) out.push({ r: ri, c, dmg: d.hit, filon: d.filon, crit: false, auto: true });
+      }
+    } else {
+      const alive = aliveCells(state);
+      if (alive.length) {
+        const p = alive[Math.floor(nextRandom(state) * alive.length)];
+        for (let k = 0; k < 3; k++) {
+          const d = dig(state, p.r, p.c, power, { tap: true });
+          if (d.hit > 0) out.push({ r: p.r, c: p.c, dmg: d.hit, filon: d.filon, crit: false, auto: true });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// ---- Profondeur : couches, jalons, événements (GDD §10) ----
+export const LAYERS = [
+  { from: 0, name: 'Terre arable' },
+  { from: 50, name: 'Argile et grès' },
+  { from: 200, name: 'Calcaire karstique' },
+  { from: 500, name: 'Cristal profond' },
+];
+export const SUB_NAMES = ['Terre brune', 'Argile rouge', 'Grès ocre', 'Strates blanches', 'Sable gris', 'Schiste noir', 'Marne bleue', 'Calcaire crème', 'Craie pâle', 'Gypse', 'Basalte', 'Obsidienne'];
+// Couche, sous-couche (une par 50 m), prochaine couche et distance.
+export function layerInfo(depth) {
+  let cur = LAYERS[0];
+  for (const L of LAYERS) if (depth >= L.from) cur = L;
+  const k = Math.floor(depth / 50);
+  const nextL = LAYERS.find((L) => L.from > depth);
+  return {
+    layer: cur.name,
+    sub: SUB_NAMES[k % SUB_NAMES.length],
+    nextLayer: nextL ? nextL.name : null,
+    nextM: nextL ? nextL.from - depth : null,
+    nextMilestone: (k + 1) * 50,
+  };
+}
+// Record : +1 % de minerais par 50 m au-delà de 500 m, plafond +10 %.
+export function recordBonusPct(state) {
+  return Math.min(10, Math.floor(Math.max(0, state.maxDepth - 500) / 50));
+}
+// Jalon de 50 m : 60 s de production des mineurs + un trésor garanti (sans « Rien »).
+// Tous les 100 m : +1 % de dégâts permanent dans la partie (plafond +10 %).
+export function claimMilestone(state, m) {
+  const pal = palierOf(m);
+  deposit(state, minerDps(state) * 60);
+  if (m % 100 === 0) state.dmg100 = Math.min(10, (state.dmg100 || 0) + 1);
+  const kind = rollTreasure(state, pal, true);
+  const treasure = kind ? applyTreasure(state, kind, pal) : null;
+  return { m, dmg100: m % 100 === 0, treasure };
+}
+// Événements rares (GDD §10) : un seul à la fois, tirés à chaque tableau cassé.
+export const EVENTS = {
+  eboulement: { pal: 1, chance: 0.03, dur: 10, name: 'Éboulement' },
+  filon: { pal: 1, chance: 0.02, dur: 30, name: 'Filon de fer' },
+  source: { pal: 2, chance: 0.015, dur: 60, name: 'Source souterraine' },
+  taupe: { pal: 2, chance: 0.01, dur: 5, name: 'Taupe' },
+  veine: { pal: 3, chance: 0.01, dur: 45, name: 'Veine de cristal' },
+  geode: { pal: 3, chance: 0.005, dur: 0, name: 'Géode géante' },
+};
+const EVENT_ORDER = ['eboulement', 'filon', 'source', 'taupe', 'veine', 'geode'];
+export function endEvent(state) {
+  state.ev = { id: null, left: 0 };
+  state.taupe = null;
+}
+export function rollEvent(state) {
+  if (state.ev && state.ev.id) return null;
+  const pal = palierOf(depthM(state));
+  for (const id of EVENT_ORDER) {
+    const e = EVENTS[id];
+    if (pal < e.pal) continue;
+    if (nextRandom(state) < e.chance) { startEvent(state, id); return id; }
+  }
+  return null;
+}
+function startEvent(state, id) {
+  const e = EVENTS[id];
+  state.ev = { id, left: e.dur };
+  if (id === 'eboulement') {
+    // PV des cailloux de la grille +30 %, sans minerai ajouté
+    for (const row of state.rows) for (let c = 0; c < row.length; c++) if (row[c] > 0) row[c] = Math.ceil(row[c] * 1.3);
+  }
+  if (id === 'taupe') {
+    const alive = aliveCells(state);
+    if (alive.length) {
+      const p = alive[Math.floor(nextRandom(state) * alive.length)];
+      state.taupe = { r: p.r, c: p.c, t: e.dur };
+    } else endEvent(state);
+  }
+}
+export function tickEvent(state) {
+  if (!state.ev || !state.ev.id || state.ev.id === 'geode') return;   // la géode finit au tableau suivant
+  state.ev.left = Math.max(0, state.ev.left - TICK_SEC);
+  if (state.ev.left <= 0) endEvent(state);
+}
+
 export function tick(state) {
   state.tick += 1;
   let rowsDone = 0;
@@ -616,11 +793,13 @@ export function tick(state) {
   const hits = [];
   const treasures = [];
   while (state.minerAcc >= 1 - 1e-9) {
-    state.minerAcc -= 1;
     const alive = aliveCells(state);
     if (!alive.length) break;
     const p = alive[Math.floor(nextRandom(state) * alive.length)];
-    const r = dig(state, p.r, p.c, 1, { luckBoost: 1 });
+    // Dégâts groupés : un coup prend tout le dégât disponible, plafonné aux PV restants (perf : pas un coup par PV)
+    const take = Math.max(1, Math.min(Math.floor(state.minerAcc + 1e-9), state.rows[p.r][p.c]));
+    state.minerAcc -= take;
+    const r = dig(state, p.r, p.c, take, { luckBoost: 1 });
     hits.push({ r: p.r, c: p.c, dmg: r.hit, filon: r.filon, variant: pickVariant(state) });
     if (r.rowDone) rowsDone += 1;
     if (r.pepite) pepites.push(r.pepite);
@@ -658,9 +837,16 @@ export function tick(state) {
     }
   }
   state.maxDepth = Math.max(state.maxDepth, depthM(state));
+  // Jalons : chaque 50 m atteint dans cette partie
+  const jalons = [];
+  const jal = Math.floor(depthM(state) / 50);
+  while (state.jalon < jal) { state.jalon += 1; jalons.push(claimMilestone(state, state.jalon * 50)); }
+  tickEvent(state);
+  hits.push(...tickCapacities(state));
+  if (state.taupe) { state.taupe.t -= TICK_SEC; if (state.taupe.t <= 0) endEvent(state); }
   checkSuccess(state);
   const goals = checkGoals(state);
-  return { rowsDone, goals, pepites, hits, treasures };
+  return { rowsDone, goals, pepites, hits, treasures, jalons };
 }
 
 export function applyAction(state, action) {

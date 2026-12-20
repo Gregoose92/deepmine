@@ -1,12 +1,37 @@
 // Sauvegarde versionnée (ARCHITECTURE §7). Une migration par version, en chaîne.
 import { rebuildRows, SEED0 } from '../core/game.js';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 13;
 export const SAVE_KEY = 'deepmine';
 
 // migrations[v] transforme un document de version v en version v+1.
 // v1 : une seule colonne. v2 : grille de cailloux. v3 : pioche, convoyeurs, cristaux, objectifs, lastSeen (M1-M8).
 export const migrations = {
+  12: (d) => ({
+    saveVersion: 13,
+    savedAt: d.savedAt,
+    // v13 : types de mineurs (T1–T8) et états de capacités
+    state: {
+      ...d.state,
+      up: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0, T8: 0, ...d.state.up },
+      capT: d.state.capT ?? { team: 30, forage: 90, forageLeft: 0 },
+    },
+  }),
+  11: (d) => {
+    // v12 : profondeur (jalons, bonus 100 m, événements, taupe). Jalons déjà passés = pas de récompense rétroactive.
+    const depth = d.state.rowsCleared * 5;
+    return {
+      saveVersion: 12,
+      savedAt: d.savedAt,
+      state: {
+        ...d.state,
+        jalon: Math.floor(depth / 50),
+        dmg100: Math.min(10, Math.floor(depth / 100)),
+        ev: { id: null, left: 0 },
+        taupe: null,
+      },
+    };
+  },
   10: (d) => ({
     saveVersion: 11,
     savedAt: d.savedAt,
@@ -121,15 +146,35 @@ export function serialize(state, now = new Date()) {
   return JSON.stringify({ saveVersion: SAVE_VERSION, savedAt: now.toISOString(), state });
 }
 
+// Valeurs acceptées à null : le reste doit être un nombre fini (ou un objet/tableau/texte).
+const NULLABLE = new Set(['taupe', 'lastSeen', 'golden', 'sonar', 'id']);
+export function assertValid(value, path = 'state', key = '') {
+  if (value === null) {
+    if (NULLABLE.has(key)) return;
+    throw new Error(`valeur null inattendue : ${path}`);
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error(`nombre non fini : ${path}`);
+    return;
+  }
+  if (typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value !== 'object') throw new Error(`type inattendu : ${path}`);
+  for (const k of Object.keys(value)) assertValid(value[k], `${path}.${k}`, k);
+}
 export function deserialize(text) {
-  return migrate(JSON.parse(text)).state;
+  const doc = JSON.parse(text);                       // lève si tronqué
+  if (!doc || typeof doc.saveVersion !== 'number') throw new Error('saveVersion absent');
+  assertValid(doc.state, 'state');                    // refuse null/NaN avant migration
+  const state = migrate(doc).state;
+  assertValid(state, 'state');                        // et après migration
+  return state;
 }
 
 export const BACKUP_KEY = 'deepmine.backup';
 
 // Charge la sauvegarde ; si elle est illisible, repart de la copie de secours.
 export function loadState(storage) {
-  for (const key of [SAVE_KEY, BACKUP_KEY]) {
+  for (const key of [SAVE_KEY, BACKUP_KEY, ...HOURLY_KEYS]) {
     try {
       const text = storage.getItem(key);
       if (text) return deserialize(text);
@@ -141,15 +186,32 @@ export function loadState(storage) {
 }
 
 // Écrit la sauvegarde et garde l'ancienne version (si lisible) comme copie de secours.
-export function saveState(storage, state) {
+export function saveState(storage, state, nowMs = Date.now()) {
+  const text = serialize(state);
+  assertValid(JSON.parse(text).state, 'state');       // jamais d'écriture d'un état invalide
   const previous = storage.getItem(SAVE_KEY);
   if (previous) {
     try {
       deserialize(previous);
       storage.setItem(BACKUP_KEY, previous);
+      maybeHourlyBackup(storage, previous, nowMs);
     } catch {
       // l'ancienne sauvegarde est déjà illisible : on ne l'écrase pas en backup
     }
   }
-  storage.setItem(SAVE_KEY, serialize(state));
+  storage.setItem(SAVE_KEY, text);
+}
+
+// Copies datées : une par heure, 3 au total (rotation 0 → 1 → 2).
+export const HOURLY_KEYS = ['deepmine.bak.0', 'deepmine.bak.1', 'deepmine.bak.2'];
+const HOURLY_T = 'deepmine.bak.t';
+function maybeHourlyBackup(storage, previous, nowMs) {
+  const last = Number(storage.getItem(HOURLY_T) || 0);
+  if (nowMs - last < 3600 * 1000) return;
+  const b1 = storage.getItem(HOURLY_KEYS[1]);
+  if (b1) storage.setItem(HOURLY_KEYS[2], b1);
+  const b0 = storage.getItem(HOURLY_KEYS[0]);
+  if (b0) storage.setItem(HOURLY_KEYS[1], b0);
+  storage.setItem(HOURLY_KEYS[0], previous);
+  storage.setItem(HOURLY_T, String(nowMs));
 }

@@ -497,6 +497,38 @@ Règle résumée dans [GDD.md](/mnt/project-files/deepmine/docs/GDD.md), section
 
 Pour le DA : 15 skins à produire, en suivant le même style que la pioche. Les stades 1 et 2 ajoutent un détail visible (casque, lampe, outils), les stades 3 et 4 changent la couleur ou la taille.
 
+## Profondeur : couches, jalons, événements, barre (2026-12-20, demande de Greg)
+
+Détail dans [GDD.md](/mnt/project-files/deepmine/docs/GDD.md), section 10.
+
+| Point | Décision |
+|---|---|
+| Couches | 4 couches nommées (Terre arable, Argile et grès, Calcaire karstique, Cristal profond), une sous-couche à chaque jalon de 50 m |
+| Jalons | Tous les 50 m : 60 s de production + un trésor garanti. Tous les 100 m (après 500 m) : +1 % de dégâts, cumul plafonné à +10 % |
+| Records | Au-delà du record, +1 % de minerais permanent après 500 m, plafond +10 % |
+| Événements | 6 événements (Éboulement, Filon de fer, Source, Taupe, Veine de cristal, Géode géante), chance par tableau, un seul actif à la fois |
+| Barre | Hors grille, marge de 28 pt à droite. Aperçu du prochain palier en bas |
+| Rythme | P1 ~30 min et 1er prestige ~2 h inchangés (estimé à la main) |
+
+**Pour le dev :** clé de couche dérivée de la profondeur (comme les skins). Les événements sont un état de partie, à sauvegarder avec `saveVersion`. Le record est sauvegardé.
+**Pour le DA :** une barre verticale de 28 pt, une couleur par couche, des ticks aux jalons, un marqueur « meilleure profondeur », et le nom de la couche suivante en bas.
+
+## Types de mineurs : capacités et synergies (2026-12-20, demande de Greg)
+
+Détail dans [GDD.md](/mnt/project-files/deepmine/docs/GDD.md), section 11.
+
+| Point | Décision |
+|---|---|
+| Types | Base (polyvalent), Foreur (dégâts), Prospecteur (trésors) |
+| Passifs | Base : Équipe. Foreur : +50 % de dégâts/s. Prospecteur : filon ×2 |
+| Actives | Débloquées aux skins 2, 3, 4 : Coup d'équipe (Base), Forage (Foreur), Détecteur (Prospecteur) |
+| Arbres | 8 options (T1 à T8), chacune dans sa monnaie fixe |
+| Synergies | Binôme (5 foreurs et 5 prospecteurs : +10 % de dégâts). Équipe complète (15 mineurs répartis : +5 % de minerais) |
+| Effets monde | Foreur : tableau bonus. Prospecteur : géode. Entrent dans le tirage existant |
+| Compatibilité | Rien ne change avant 25 points d'équipement. P1 et prestige inchangés |
+
+**Pour le dev :** les capacités sont dérivées du stade et du type, rien à sauvegarder. Les recharges sont des temps de partie, calculés au tick de 10 Hz.
+
 ## Équilibrage v2 (valeurs finales, 2026-12-20)
 
 Mesure : `node tests/sim-fast.mjs` (joueur de référence : 3 taps/s, achats chaque seconde, pas de 1 s, plafond 2 h).
@@ -527,3 +559,8 @@ Note : le seuil de prestige est à 520 m, donc à peu près 2 h à ce rythme.
 - Premiers essais (caillous P0 à P3, pioches 1 et 2, mineur) déposés dans `assets/recraft-tests/`. Aucun asset de `v4-etalon/` remplacé : accord de Greg requis.
 - Verdict : les cailloux sont bons, les pioches et le mineur à retravailler. Pipeline et limites dans ART.md, section 5 bis.
 - Crédits : compte Free, 60 au départ, environ 32 restants. Upload d'image vers mcp.recraft.ai bloqué par le proxy : contourné par une URL GitHub raw.
+
+## Cailloux v5 : Gemini retenu (2026-12-20)
+- Greg garde les PNG Gemini (`assets/v5-gemini/pebble-p0-a.png` à `pebble-p3-a.png`). Les SVG dessinés à la main de `assets/v5-recraft/` sont écartés pour les cailloux.
+- P1 bleu-gris validé tel quel (plus gris que la palette `#3F8CE0`).
+- Pioches, mineurs (base, Foreur, Prospecteur), poses de frappe du stade 1, jauge de profondeur : PNG Gemini dans `v5-gemini/` et `v5-ui/`. Détails dans ART.md, sections 5 ter à 5 sexies.

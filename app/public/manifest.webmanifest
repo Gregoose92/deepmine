@@ -1,0 +1,15 @@
+{
+  "name": "DeepMine",
+  "short_name": "DeepMine",
+  "description": "Mine idle : creuse, automatise, descends, remonte en surface.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2A1B5E",
+  "theme_color": "#2A1B5E",
+  "lang": "fr",
+  "icons": [
+    { "src": "assets/v4-etalon/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

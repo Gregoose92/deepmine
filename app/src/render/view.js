@@ -5,8 +5,10 @@ import { COLS, layerHp, depthM } from '../core/game.js';
 export const GAP = 2;             // 2 pt d’écart (UI-UX §3)
 
 // Taille d'une case en pixels CSS : au moins 44 pt, en pratique ~78 pt sur iPhone.
+// Colonne réservée à la jauge de profondeur (à droite) : la grille ne passe jamais dessous.
+export const GAUGE_W = 30;
 export function cellSize(w) {
-  return Math.floor(w / COLS);
+  return Math.floor((w - GAUGE_W) / COLS);
 }
 
 // Hash déterministe (0..1) : même décor à chaque frame, pas de scintillement.

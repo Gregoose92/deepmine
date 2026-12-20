@@ -2,7 +2,7 @@
 import {
   TICK_SEC, applyAction, tick, createState, depthM, GOALS, prestige, prestigePreview, offline,
   filonChance, tapPower, minerDps, minerCost, upgradeCost, palierUnlocked, UPGRADES, SURFACE,
-  ALL_UPGRADES, minerStage, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR,
+  ALL_UPGRADES, minerStage, layerInfo, EVENTS, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR,
   MINER_UPGRADES, minerFilonChance,
 } from '../core/game.js';
 import { fmt } from '../core/bignum.js';
@@ -34,9 +34,13 @@ const loadImage = (src) =>
     img.src = src;
   });
 
-const images = { rock: [], ores: [], ore: null, drill: null, miner: null, pick: [], minerSkins: [], minerPose: {} };
+const images = { rock: [], ores: [], ore: null, drill: null, miner: null, pick: [], minerSkins: [], minerPose: {}, gaugeFrame: null, gaugeArt: {} };
 let state;
 const queue = [];
+const QUEUE_MAX = 64;                         // B6 : les taps en trop sont jetés
+function enqueue(a) {
+  if (queue.length < QUEUE_MAX) queue.push(a);
+}
 const fx = { floaters: [], slide: 0, hits: [], shards: [], shake: 0, flash: 0, picks: [] };
 let acc = 0;
 let last = performance.now();
@@ -45,11 +49,8 @@ let lastBoards = 0;
 let bannerTimer = null;
 
 // ---- saisie ----
-let holdCell = -1;
-let holdX = 0;
-let holdY = 0;
-let holdTimer = null;
-
+// Saisie multi-pointeurs (B4, B5) : un état par pointeur, capture pour ne pas perdre le doigt.
+const pointers = new Map();
 function cellFromEvent(e) {
   const rect = canvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
@@ -57,37 +58,38 @@ function cellFromEvent(e) {
   return { cell: cellAt(x, y, canvas.clientWidth, 0, state.rows.length), x, y };
 }
 function hit(cell, x, y) {
-  if (cell >= 0) queue.push({ type: 'tap', cell, x, y });
+  if (cell >= 0) enqueue({ type: 'tap', cell, x, y });
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  canvas.setPointerCapture?.(e.pointerId);
   const { cell, x, y } = cellFromEvent(e);
-  holdCell = cell;
-  holdX = x;
-  holdY = y;
   hit(cell, x, y);
-  clearInterval(holdTimer);
-  holdTimer = setInterval(() => {
-    if (holdCell >= 0) queue.push({ type: 'tap', cell: holdCell, x: holdX, y: holdY });
+  const p = { cell, x, y, timer: null };
+  p.timer = setInterval(() => {
+    if (p.cell >= 0) enqueue({ type: 'tap', cell: p.cell, x: p.x, y: p.y });
   }, 250);
+  pointers.set(e.pointerId, p);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.buttons === 0) return;
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
   const { cell, x, y } = cellFromEvent(e);
-  holdX = x;
-  holdY = y;
-  if (cell !== holdCell) {
-    holdCell = cell;
+  p.x = x;
+  p.y = y;
+  if (cell !== p.cell) {
+    p.cell = cell;
     hit(cell, x, y);
   }
 });
-const stopHold = () => {
-  holdCell = -1;
-  clearInterval(holdTimer);
+const endPointer = (e) => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  clearInterval(p.timer);
+  pointers.delete(e.pointerId);
 };
-canvas.addEventListener('pointerup', stopHold);
-canvas.addEventListener('pointercancel', stopHold);
-canvas.addEventListener('pointerleave', stopHold);
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
 
 // ---- boutique ----
 $('shopBtn').addEventListener('click', () => openShop(true));
@@ -101,15 +103,15 @@ document.querySelectorAll('[data-stab]').forEach((b) =>
 $('shop').addEventListener('click', (e) => {
   if (e.target === $('shop')) return openShop(false);
   const up = e.target.closest('[data-up]');
-  if (up && !up.disabled) queue.push({ type: 'buyUpgrade', code: up.dataset.up });
-  if (e.target.closest('[data-miner]') && !e.target.closest('[data-miner]').disabled) queue.push({ type: 'buyMiner' });
+  if (up && !up.disabled) enqueue({ type: 'buyUpgrade', code: up.dataset.up });
+  if (e.target.closest('[data-miner]') && !e.target.closest('[data-miner]').disabled) enqueue({ type: 'buyMiner' });
   const sp = e.target.closest('[data-spec]');
-  if (sp && !sp.disabled) queue.push({ type: 'buySpec', spec: sp.dataset.spec });
-  if (e.target.closest('[data-ferveur]')) queue.push({ type: 'ferveur' });
-  if (e.target.closest('[data-surch]')) queue.push({ type: 'surch' });
-  if (e.target.closest('[data-ruee]')) queue.push({ type: 'ruee' });
+  if (sp && !sp.disabled) enqueue({ type: 'buySpec', spec: sp.dataset.spec });
+  if (e.target.closest('[data-ferveur]')) enqueue({ type: 'ferveur' });
+  if (e.target.closest('[data-surch]')) enqueue({ type: 'surch' });
+  if (e.target.closest('[data-ruee]')) enqueue({ type: 'ruee' });
   const sf = e.target.closest('[data-surface]');
-  if (sf && !sf.disabled) queue.push({ type: 'buySurface', id: Number(sf.dataset.surface) });
+  if (sf && !sf.disabled) enqueue({ type: 'buySurface', id: Number(sf.dataset.surface) });
   if (e.target.closest('[data-prestige]')) doPrestige();
 });
 function openShop(open) {
@@ -146,7 +148,10 @@ function renderHud() {
   const d = depthM(state);
   const next = [50, 200, 500].find((p) => p > d) ?? 500;
   $('depth').textContent = `${d} m`;
-  $('depthNext').textContent = d >= 500 ? 'P3' : `prochain palier : ${next} m`;
+  const info = layerInfo(d);
+  const ev = state.ev && state.ev.id ? ` · ${EVENTS[state.ev.id].name}` : '';
+  $('depthNext').textContent = `${info.layer} · ${info.sub}${ev} — jalon ${info.nextMilestone} m`
+    + (info.nextLayer ? ` — ${info.nextLayer} à ${info.nextM} m` : '');
 }
 
 // Effet « maintenant → après » pour une amélioration.
@@ -186,6 +191,7 @@ function upgradeRow(code) {
 }
 
 let shopTab = 'mineurs';
+let lastEvent = null;
 
 function boostBusy() {
   return state.fervent > 0 || state.surch > 0 || state.ruee > 0;
@@ -222,7 +228,7 @@ function renderShop() {
       ${specBtn('prospecteur', 'Prospecteur', 'Filons ×2, −20 % dégâts/s')}
     </div>
     <p class="goalsTitle">Améliorations des mineurs</p>
-    ${['E1', 'E2', 'E3', 'E4', 'M1', 'M2', 'M3', 'M4', 'X4', 'X5'].map(upgradeRow).join('')}`;
+    ${['E1', 'E2', 'E3', 'E4', 'M1', 'M2', 'M3', 'M4', 'X4', 'X5', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'].map(upgradeRow).join('')}`;
 
   // Onglet Pioche : tout ce qui améliore le clic
   const pioche = `
@@ -258,6 +264,7 @@ function renderPrestigeTab() {
   const bonusNow = Math.round((1 + 0.1 * state.crystals - 1) * 100);
   const bonusAfter = Math.round(p.total * 0.1 * 100);
   setIfChanged($('prestige'), `
+    <img src="assets/v5-ui/icon-prestige-recraft.webp" alt="" width="56" height="56" style="display:block;margin:0 auto 6px">
     <p class="help">Remonter en surface remet la mine à zéro. Tu gardes tes <b>diamants</b> (+10 % de minerais chacun) et l'arbre.</p>
     <article class="card">
       <span class="emoji">💎</span>
@@ -293,7 +300,7 @@ function setIfChanged(el, html) {
 }
 
 // ---- boucle ----
-function frame(now) {
+function frameBody(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   acc += dt;
@@ -319,6 +326,8 @@ function frame(now) {
       }
     }
     const r = tick(state);
+    for (const j of r.jalons) showBanner(`Jalon ${j.m} m : +60 s de production${j.dmg100 ? ' · +1 % dégâts' : ''}${j.treasure ? ' · ' + j.treasure.text : ''}`);
+    if (state.ev && state.ev.id !== lastEvent) { lastEvent = state.ev.id; if (lastEvent) showBanner(`Événement : ${EVENTS[lastEvent].name}`); }
     if (r.pepites.length) navigator.vibrate?.(18);
     // coups des mineurs : éclats + petit mineur qui frappe (limité pour rester fluide)
     const cs0 = cellSize(canvas.clientWidth);
@@ -373,12 +382,21 @@ function frame(now) {
   drawFly(ctx, fx);
   drawFloaters(ctx, fx);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawGauge(ctx, w, h, depthM(state));
+  drawGauge(ctx, w, h, depthM(state), 90, images.gaugeFrame, state.maxDepth, images.gaugeArt);
 
   renderHud();
   if (now - lastSave > 5000) {
     lastSave = now;
     persist();
+  }
+}
+
+// B1 : une exception dans une image ne doit pas arrêter la boucle.
+function frame(now) {
+  try {
+    frameBody(now);
+  } catch (err) {
+    console.error('DeepMine : erreur dans la boucle de rendu', err);
   }
   requestAnimationFrame(frame);
 }
@@ -405,6 +423,11 @@ async function start() {
   state = loadState(localStorage) ?? createState();
   lastBoards = state.rowsCleared;
   images.rock = await Promise.all(ASSETS.rock.map((vs) => Promise.all(vs.map(loadImage))));
+  // Variante a par palier : PNG v5 si présent, sinon SVG v4
+  for (let p = 0; p < ASSETS.rockPngA.length; p++) {
+    const png = await loadImage(ASSETS.rockPngA[p]);
+    if (png) images.rock[p][0] = png;
+  }
   images.ores = await Promise.all(ORES.map((o) => loadImage(ORE_ICON[o])));
   images.drill = await loadImage(ASSETS.drill);
   images.miner = await loadImage(ASSETS.miner);
@@ -416,6 +439,9 @@ async function start() {
   }
   images.minerSkins = images.minerSkinsBy.base;
   images.minerPose = {};
+  images.gaugeFrame = ASSETS.gaugeFrame ? await loadImage(ASSETS.gaugeFrame) : null; // habillage de la jauge (optionnel)
+  images.gaugeArt = {};
+  for (const [k, p] of Object.entries(ASSETS.gaugeArt)) images.gaugeArt[k] = await loadImage(p);
   for (const [st, p] of Object.entries(ASSETS.minerPose)) {
     images.minerPose[st] = { up: await loadImage(p.up), hit: await loadImage(p.hit) };
   }
@@ -486,4 +512,9 @@ function renderCollection() {
 const SUCC_NAME = { premier: 'Premier coup (100 coups)', casseur: 'Casseur (1 000 cailloux)', critique: 'Critique (500 critiques)', chaine: 'Chaîne (100 coups voisins)', equipe: 'Équipe (10 mineurs)', p1: 'Palier P1 atteint', p2: 'Palier P2 atteint', p3: 'Palier P3 atteint' };
 function succesList() {
   return `<p class="goalsTitle">Succès</p><ul class="goals">${SUCCESS.map((s) => `<li class="${state.stat.done[s.id] ? 'done' : ''}">${state.stat.done[s.id] ? '✔' : '○'} ${SUCC_NAME[s.id]}</li>`).join('')}</ul>`;
+}
+
+// Service worker (hors-ligne, mise à jour contrôlée). Absent dans un aperçu sans HTTPS : on ignore l'échec.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }

@@ -1,233 +1,148 @@
 # Reprise du projet : DeepMine
 
-Document pour une nouvelle personne ou un nouveau fil qui reprend DeepMine sans l'historique. Il décrit l'état **réel** du code au 2026-12-20. Quand il diverge d'un autre document, c'est le code qui fait foi, puis ce document.
+Pour une personne ou un fil qui reprend le projet sans l'historique. Audit du code fait le 2026-12-20 vers 18 h (heure de Melbourne) : sauvegarde v12, 39 tests. Le dépôt en ligne est au commit « Publie la version v5 » (PR #2, sauvegarde v11) : la v12 n'est pas encore publiée. **Le code fait foi**, puis ce document, puis les autres.
 
-## 1. État actuel
-
-```
-Phase 1 · Prototype      ████████████████████░  quasi finie
-Phase 2 · Automatisation ██████████░░░░░░░░░░░  partielle (mineurs, améliorations, hors-ligne)
-Phase 3 · Contenu/prestige ████████░░░░░░░░░░░  paliers, prestige, objectifs faits
-Phase 4 · Mise en store  ░░░░░░░░░░░░░░░░░░░░░  non commencée
-```
+## 1. Où on en est
 
 | Domaine | État |
 |---|---|
-| Boucle tap → minerais → mineurs → paliers → remontée | ✅ En place |
-| Économie 4 minerais (cuivre, fer, or, cristal) | ✅ Monnaie fixe à vie par amélioration |
-| Mineurs (achat, amélioration, formation, spécialisations) | ✅ |
-| Améliorations des mineurs E1 à E4 | ✅ Valeurs à valider |
-| Filon doré, Ferveur, régénération, objectifs | ✅ Valeurs proposées |
-| Remontée (prestige) et arbre de surface | ✅ 11 nœuds branchés sur 12, sonar à vérifier |
-| Hors-ligne plafonné 8 h (12 h avec nœud 6) | ✅ |
-| Sauvegarde v9 + copie de secours | ✅ |
-| Tests et simulation d'équilibrage | ✅ |
-| Vérification sur vrai iPhone | ⏳ À faire |
-| Grands nombres (break_infinity) | ⏳ Phase 2, actuellement `number` |
-| Vibration, audio, app native | ⏳ Phase 3-4 |
+| Boucle tap → minerais → mineurs → paliers → remontée | ✅ Jouable de bout en bout |
+| Économie 4 minerais, monnaie fixe par amélioration | ✅ |
+| Pioche : 4 niveaux, critique, autoclick, voisins, explosifs, tunnelier | ✅ |
+| Mineurs : achat, 3 niveaux, formation, foreur et prospecteur, options | ✅ |
+| Trésors, musée, gemmes, reliques, rune | ✅ |
+| Profondeur : couches nommées, jalons, records, 6 événements | ✅ |
+| Boosts (Ferveur, Surchauffe, Ruée), succès, objectifs | ✅ (bug de durée, §5) |
+| Remontée et arbre de surface | ✅ 11 nœuds sur 12 (sonar non branché) |
+| Skins des mineurs : 5 stades × 3 variantes | ✅ PNG Gemini |
+| Hors-ligne plafonné, sauvegarde v12 validée (refus de null/NaN), copie de secours + 3 copies horaires | ✅ |
+| Vérification sur vrai iPhone | ⏳ |
+| Manifeste PWA, service worker (jeu hors connexion) | ❌ Absents |
+| Audio, vibrations, réglages | ❌ Absents |
+| Grands nombres | ⏳ `number` (précis jusqu'à ~9e15) |
 
-## 2. Arborescence du code
-
-```
-app/
-├── index.html                 Page, canevas, boutique (3 onglets), styles
-├── package.json               Scripts de test et de build (version de travail)
-├── src/
-│   ├── core/game.js           LOGIQUE PURE (≈ 430 lignes). Aucun DOM, aucun canevas.
-│   │                          État, dégâts, tirages, mineurs, achats, prestige, hors-ligne
-│   ├── core/bignum.js         fmt() : affichage K, M, B, T puis 1,2e15 (number)
-│   ├── save/save.js           SAVE_VERSION, migrations 2 → 9, backup, chargement
-│   ├── render/view.js         Dessin de la grille, positions, hit-test
-│   ├── render/hud-fx.js       Jauge de profondeur, éclats, texte flottant, pioches, mineurs visiteurs
-│   ├── render/theme.js        Couleurs par palier, chemins des assets, seuils 0/50/200/500 m
-│   └── app/main.js            Boucle 10 Hz (accumulateur), file d'actions, UI, boutique
-└── tests/
-    ├── game.test.js           Tests unitaires de core/ et save/ (node --test)
-    ├── sim.mjs                Simulation de progression (pas de 0,1 s)
-    └── sim-fast.mjs           Simulation rapide (pas de 1 s, joueur de référence)
-```
-
-Règle de dépendance : `render/` et `app/` dépendent de `core/`, jamais l'inverse.
-
-## 3. Mécaniques en place
-
-| Mécanique | Règle | Fichier |
-|---|---|---|
-| Tap | Dégâts = `tapPower` (1 + A1 + 5·B1 + 25·C1 + 100·D2, ×1,1 nœud 1, ×1,5 ferveur) | `core/game.js` |
-| Grille | 6 colonnes × 8 lignes visibles. Une case détruite fait descendre la grille | `game.js`, `view.js` |
-| Roches | PV = `PV_BASE × 1,09^(m/10)` (PV_BASE = 2150). Pas de barre : les PV s'affichent au clic | `pvMax` |
-| Minerais | Chaque point de dégât dépose des minerais selon la table du palier (valeur espérée) | `TABLE`, `deposit` |
-| Pépite | Caillou détruit : PV max × 0,5 de minerais | `dig` |
-| Filon | 2 % de base par coup, +1 % par D1, +5 % nœud 2, plafond 50 % | `filonChance` |
-| Filon doré (★) | Une case ★ par tableau, ×5 pendant 60 s | `dig` |
-| Sonar (◉) | Nœud 11 : une case à filon garantie, ×10. Code : `live: false`, étiqueté « bientôt » | Non branché, voir §7 |
-| Ferveur | +50 % dégâts pendant 30 s, recharge 300 s, gratuite | `FERVEUR`, `activateFerveur` |
-| Régénération | 5 % des PV max par seconde après 10 s sans coup | `regen` |
-| Mineurs | 1 dégât/s chacun, frappe une case vivante au hasard | `minerDps`, `tick` |
-| Formation | Mineur niveau 5 (A2) + B3 (800 fer) + palier P2 : une spécialisation par mineur | `buySpec` |
-| Spécialisations | Foreur ×1,5 dégâts/s · Prospecteur ×0,8 et filon doublé pour sa part | `M.spec` |
-| Paliers | Profondeur = tableaux cassés × 5 m. P1 50 m, P2 200 m, P3 500 m | `depthM`, `palierOf` |
-| Objectifs | 3 objectifs, récompense = 60 s de production (min 10) | `GOALS`, `checkGoals` |
-| Remontée | Seuil 520 m. Diamants = plancher(√(profondeur / 50)) × bonus nœud 10 | `prestige`, `prestigePreview` |
-| Hors-ligne | Mineurs seulement, plafond 8 h (12 h avec nœud 6), sans rattrapage | `offline` |
-
-## 4. Valeurs d'équilibrage (valeurs en vigueur)
-
-### Minerais par palier
-
-| Palier | Profondeur | Cuivre | Fer | Or | Cristal |
-|---|---|---|---|---|---|
-| P0 | 0 à 50 m | 100 % | · | · | · |
-| P1 | 50 à 200 m | 60 % | 40 % | · | · |
-| P2 | 200 à 500 m | 40 % | 30 % | 30 % | · |
-| P3 | 500 m + | 25 % | 25 % | 25 % | 25 % |
-
-### Améliorations (monnaie fixe)
-
-| Code | Nom | Monnaie | Base | Croissance | Max | Déblocage |
-|---|---|---|---|---|---|---|
-| A1 | Pioche I | cuivre | 20 | ×1,5 | 10 | P0 |
-| A2 | Mineur I | cuivre | 30 | ×1,3 | 10 | P0 |
-| A3 | Achat de mineur | cuivre | 100 | ×1,25 | ∞ | P0 |
-| E1 | Cadence | cuivre | 40 | ×1,4 | 10 | P0 |
-| B1 | Pioche II | fer | 400 | ×1,6 | 10 | P1 |
-| B2 | Mineur II | fer | 300 | ×1,4 | 10 | P1 |
-| B3 | Formation | fer | 800 | ×1 | 1 | P1 |
-| E2 | Flair | fer | 120 | ×1,4 | 10 | P1 |
-| C1 | Pioche III | or | 600 | ×1,6 | 10 | P2 |
-| C2 | Mineur III | or | 500 | ×1,4 | 10 | P2 |
-| E3 | Équipe | or | 300 | ×1,5 | 10 | P2 |
-| D1 | Filon | cristal | 40 | ×1,5 | 10 | P3 |
-| D2 | Pioche IV | cristal | 100 | ×1,6 | 10 | P3 |
-| E4 | Expérience | cristal | 20 | ×1,6 | 10 | P3 |
-| — | Spécialisation | or | 800 | — | 1 par mineur | P2 (code : 800) |
-
-### Constantes
-
-| Constante | Valeur | Où |
-|---|---|---|
-| Tick | 0,1 s (10 Hz) | `TICK_SEC` |
-| Colonnes / lignes visibles | 6 / 8 | `COLS`, `VISIBLE_ROWS` |
-| Mètres par tableau cassé | 5 | `ROW_M` |
-| PV de base / croissance | 2150 / ×1,09 tous les 10 m | `PV_BASE` |
-| Seuil de remontée | 520 m | `PRESTIGE_MIN_M` |
-| Hors-ligne | 8 h (12 h avec nœud 6) | `M.offlineCapSec` |
-| Ferveur | 30 s actifs, 300 s de recharge | `FERVEUR` |
-
-### Arbre de surface (diamants)
-
-| # | Nœud | Effet | Coût | Req | Statut |
-|---|---|---|---|---|---|
-| 1 | Pioche solide | +10 % dégâts du tap | 1 | — | ✅ |
-| 2 | Vision profonde | +5 % chance de filon | 2 | 1 | ✅ |
-| 3 | Veine riche | +10 % de minerais, tous types | 1 | — | ✅ |
-| 4 | Démarrage rapide | Départ avec 500 cuivre | 2 | — | ✅ |
-| 5 | Cuivre abondant | +20 % de cuivre tiré | 3 | 4 | ✅ |
-| 6 | Réserve | Hors-ligne 12 h | 3 | — | ✅ |
-| 7 | Mineurs efficaces | +10 % dégâts/s des mineurs | 1 | — | ✅ |
-| 8 | Formation accélérée | −20 % coût de formation | 3 | 7 | ✅ |
-| 9 | Tunnels | +20 % de profondeur gagnée | 4 | — | ✅ |
-| 10 | Diamant veineux | +10 % de diamants gagnés | 5 | 9 | ✅ |
-| 11 | Sonar | Filon garanti sur une case | 4 | 2 | ⚠️ `live: false` dans le code |
-| 12 | Cœur de mine | +5 % sur toutes les branches | 8 | 10 | ✅ |
-
-## 5. Sauvegarde
-
-| Élément | Valeur |
-|---|---|
-| Clé principale | `deepmine` |
-| Copie de secours | `deepmine.backup` |
-| Version courante | `SAVE_VERSION = 9` |
-| Enveloppe | `{ saveVersion, savedAt, state }` |
-
-| Migration | Changement |
-|---|---|
-| 2 → 3 | Pioche, convoyeurs, cristaux, objectifs, `lastSeen` |
-| 5 → 6 | Brut → cuivre, foreuses → mineurs, argent supprimé |
-| 7 → 8 | Grille 6 × 8 : tableau en cours régénéré, profondeur et ressources gardées |
-| 8 → 9 | Ajout des améliorations E1 à E4 à zéro |
-
-Une sauvegarde corrompue se replie sur la copie de secours. Une version future est refusée.
-
-## 6. Tests et simulation
-
-| Commande | Ce qu'elle fait |
-|---|---|
-| `npm test` | Tests unitaires : tables, prestige, migrations, feedback, hors-ligne, corruption |
-| `node app/tests/sim-fast.mjs [seed]` | Joueur de référence : 3 taps/s, achats chaque seconde |
-| `node app/tests/sim.mjs` | Simulation plus fine (pas de 0,1 s) |
-
-Dernière mesure (seeds 1234 et 42, balance v2) :
-
-| Jalon | Temps |
-|---|---|
-| P1 (50 m) | 29 min |
-| P2 (200 m) | 58 min |
-| P3 (500 m) | 1 h 51 |
-| Premier prestige possible (520 m) | ≈ 1 h 55 |
-
-Cible : P1 ≈ 30 min, premier prestige ≈ 2 h. Tenu. La simulation ne remplace pas un test de jeu réel.
-
-## 7. Bugs connus et points à vérifier
-
-| # | Point | Action |
-|---|---|---|
-| 1 | Sonar (nœud 11) : `live: false`, affiché « bientôt ». Un test de sonar existe et DECISIONS D16 le donne comme fait | Décider : brancher ou retirer le test |
-| 2 | Affichage iPhone réel non validé : angle de la pioche, cadrage du canevas | Test sur iPhone, Safari et PWA installée |
-| 3 | Dans le code, les diamants s'appellent `crystals` | Renommer en `diamonds` en phase 2 (sans changer la sauvegarde sans migration) |
-| 4 | `bignum.js` est un `number` (précis jusqu'à ~9e15) | break_infinity avant P2 long |
-| 5 | Prospecteur « approximatif » | Vérifier la formule de filon doublé |
-| 6 | Ferveur (coût gratuit) et régénération non validés par le game designer | Valider avec Greg |
-| 7 | Documents : ARCHITECTURE cite TypeScript et `core/tick.ts` ; le code est en JavaScript | Corrigé dans ARCHITECTURE |
-| 8 | Haptique (vibration Capacitor) non faite | Phase 3-4 |
-
-## 8. Points ouverts (décisions de Greg)
-
-| Sujet | Options | Reco |
-|---|---|---|
-| Sync cloud (D4) | Aucune · Firebase | Reporter après la phase 2 |
-| Sonar | Brancher · garder « bientôt » | Brancher : la logique de filon garanti est déjà testée |
-| Fonderie, raffiné, collection | Phase 3 · abandon | Reporter : les 4 minerais suffisent pour la phase 2 |
-| Deuxième niveau de prestige | Oui · plus tard | Plus tard |
-| Monétisation | Aucune | Aucune pour l'instant |
-
-## 9. Prochaines étapes (priorisées)
-
-| Ordre | Étape | Responsable |
-|---|---|---|
-| 1 | Test iPhone réel : pioche, cadrage, boutique à 6 × 8 | Greg + dev |
-| 2 | Trancher le sonar (nœud 11) | Game designer |
-| 3 | Valider Ferveur, régénération, E1 à E4 | Game designer |
-| 4 | Renommer `crystals` → `diamonds` (migration v10) | Dev |
-| 5 | Grands nombres : break_infinity | Dev |
-| 6 | Audio et vibrations (Capacitor) | Dev + DA |
-| 7 | Mise en store : icônes, splash, Capacitor, fiches | Phase 4 |
-
-## 10. Procédure de publication
-
-Le jeu en ligne se construit depuis le dépôt `gregoose92/deepmine` (le dossier `/mnt/project-files/deepmine/` est la copie de travail).
+## 2. Arborescence
 
 ```
-Copie de travail                    Dépôt GitHub                      En ligne
-/mnt/project-files/deepmine/app ─┐
-                                 ├─► app/ (resynchroniser)  ─► PR ─► main ─► Pages
-docs, assets, README ────────────┘                                  │
-                                                                    ▼
-                                         .github/workflows/pages.yml
-                                         1. npm ci
-                                         2. npm run build   (npm test puis vite build → dist/)
-                                         3. upload-pages-artifact (dist/)
-                                         4. deploy-pages
-                                                                    ▼
-                                         https://gregoose92.github.io/deepmine/
+/mnt/project-files/deepmine/          ← copie de travail (source de vérité des docs)
+├── README.md
+├── docs/
+│   ├── HANDOFF.md        ← ce fichier
+│   ├── AUDIT.md          audit sécurité et bugs (fil dédié)
+│   ├── GDD.md            règles du jeu
+│   ├── BALANCE.md        toutes les valeurs chiffrées
+│   ├── ARCHITECTURE.md   structure technique
+│   ├── ROADMAP.md        phases et avancement
+│   ├── UI-UX.md          écran, boutique, retours
+│   ├── ART.md            style et assets
+│   ├── CONVENTIONS.md    règles de code
+│   ├── DECISIONS.md      décisions en vigueur + historique court
+│   └── archive/          anciennes versions complètes (specs, plan phase 1)
+├── app/
+│   ├── index.html        HUD, canevas, boutique (4 onglets), modale hors-ligne
+│   ├── src/core/game.js  LOGIQUE PURE (~850 lignes) : état, dégâts, tirages, achats,
+│   │                     trésors, événements, succès, remontée, hors-ligne, skins
+│   ├── src/core/bignum.js  fmt() : K, M, B, T puis 1,2e15
+│   ├── src/save/save.js  SAVE_VERSION = 12, migrations 1 → 12, validation, copies
+│   ├── src/render/view.js    grille, positions, hit-test
+│   ├── src/render/hud-fx.js  jauge, éclats, nombres, pioches, visites des mineurs
+│   ├── src/render/theme.js   couleurs, chemins des assets
+│   ├── src/app/main.js   boucle 10 Hz, entrées, HUD, boutique, bannières
+│   ├── public/assets/    assets servis par Vite (ici : v5-ui seulement)
+│   └── tests/            game.test.js (31), save.test.js (8), sim.mjs, sim-fast.mjs
+└── assets/               v4-etalon/ (SVG), v5-gemini/ (PNG), v5-ui/, essais Recraft
+
+github.com/gregoose92/deepmine        ← dépôt publié
+├── package.json, vite.config.js, .github/workflows/pages.yml
+├── app/                  copie de app/
+├── app/public/assets/    copie COMPLÈTE de assets/ (sinon images manquantes)
+└── docs/, README.md
 ```
 
-Étapes :
+## 3. Lancer et tester
 
-1. Finir les changements dans `app/`. Lancer `npm test` (dépôt) ou `node --test app/tests/game.test.js`.
-2. Si l'économie a changé, lancer `node app/tests/sim-fast.mjs` et noter le rythme dans §6.
-3. Resynchroniser `app/` vers le dépôt (`src/`, `tests/`, `index.html`), puis `docs/` et `README.md` si besoin.
-4. Ouvrir une PR sur `main` (règle CONVENTIONS). Le workflow « Deploy Pages » se lance à la fusion.
-5. Vérifier https://gregoose92.github.io/deepmine/. Sur iPhone, recharger ou vider le cache de la PWA si l'ancienne version reste affichée.
+```bash
+# Dans le dépôt cloné
+npm install
+npm run dev          # http://localhost:5173/deepmine/
+npm test             # tests de la logique et de la sauvegarde
+npm run build        # tests puis vite build → dist/
+node app/tests/sim-fast.mjs 1234   # rythme de progression (voir §6)
+```
 
-Limite : les sessions Claude ne peuvent pas modifier les réglages du dépôt ni ouvrir github.io. Greg a configuré Pages à la main.
+Dans la copie de travail seule : `cd app && node --test tests/game.test.js`. Elle n'a ni Vite ni tous les assets, donc le jeu ne s'y lance pas tel quel.
+
+## 4. Mécaniques en place (résumé)
+
+Détail des règles : [GDD](GDD.md). Chiffres : [BALANCE](BALANCE.md).
+
+```
+Tap / autoclick ──► dégâts (critique, voisins, explosifs) ──► minerais du palier
+Mineurs ──────────► dégâts/s sur cases au hasard ───────────┘     │
+                                                                  ▼
+Caillou détruit ──► pépite + trésor (8 types) ──► tableau vide ──► +5 m
+                                                                  │
+         jalons 50 m · événements · records ◄─────────────────────┘
+                                                                  ▼
+                           520 m ──► Remontée : diamants → arbre de surface
+```
+
+## 5. Bugs et écarts trouvés à l'audit
+
+| # | Gravité | Constat | Où | Correction proposée |
+|---|---|---|---|---|
+| 1 | 🔴 | Les compteurs de Surchauffe et Ruée baissent **deux fois par tick** (lignes dupliquées). Durées réelles 5 s et 10 s, recharges 90 s et 120 s au lieu de 10/20 s et 180/240 s | `tick()` | Supprimer les 2 lignes en double |
+| 2 | 🔴 | À la remontée, `crystals = total` : les diamants dépensés dans l'arbre sont rendus, une remontée répétée à la même profondeur redonne les mêmes diamants, et les 3 diamants des reliques sont écrasés | `prestige()` | Ajouter le gain seulement (`crystals + gain`, gain basé sur un cumul de diamants gagnés). À valider avec le game designer |
+| 3 | 🟠 | Zone mineur (M2) : la spec dit « chance de frapper une case voisine », le code applique +2 % de dégâts par niveau | `minerDps()` | Garder (même effet moyen) ou coder la frappe voisine |
+| 4 | 🟠 | Sonar (nœud 11) : `live: false`, non achetable, mais un test et `rebuildRows` le gèrent | `SURFACE` | Passer `live: true` ou retirer |
+| 5 | 🟠 | Tests : titres périmés (Ferveur « 120 s », régénération « 5 s ») et aucun test des options v4/v5, trésors, événements, jalons, migrations 8 → 12 | `tests/` | Ajouter ces tests |
+| 6 | 🟡 | Le texte hors-ligne dit « plafond 8 h » même avec le nœud 6 (12 h) | `main.js` | Afficher le vrai plafond |
+| 7 | 🟡 | `boomCount` déclaré deux fois dans `createState` | `game.js` | Nettoyage |
+| 8 | 🟡 | Relique : catégorie choisie automatiquement (la moins fournie). Spec : « au choix » | `applyTreasure()` | À trancher |
+| 9 | 🟡 | Les diamants s'appellent `crystals` dans le code | partout | Renommer avec une migration |
+| 10 | ✅ | `sim-fast.mjs` était trop lent : corrigé par les dégâts groupés des mineurs | `tick()` | Fait |
+| 11 | 🟠 | Audit sécurité : voir [AUDIT.md](AUDIT.md). Points 1 à 5 corrigés par le dev (validation, garde de boucle, copies datées, multi-touch, file bornée). Restent : manifeste, service worker, CSP | `AUDIT.md` | Point 6 de l'audit |
+
+## 6. Points ouverts (décisions de Greg)
+
+| Sujet | Recommandation |
+|---|---|
+| Bug 2 : diamants à la remontée | Corriger : les diamants se cumulent, la remontée ne rend que le gain |
+| Sonar | Le brancher (code presque prêt) |
+| Relique au choix ou automatique | Automatique (pas d'écran en plus) |
+| Types de mineurs avancés (capacités, arbres T1 à T8, synergies) | Spécifiés dans l'archive, non codés. Après la vérification iPhone |
+| Sync cloud | Après la phase 2 |
+
+## 7. Prochaines étapes (ordre conseillé)
+
+| # | Étape | Rôle |
+|---|---|---|
+| 1 | Corriger les bugs 1 et 2, puis les tests manquants (bug 5) | Dev |
+| 2 | Remesurer le rythme (P1 ≈ 30 min, 1ʳᵉ remontée ≈ 2 h) | Dev |
+| 3 | Test sur vrai iPhone : cadrage, pioche, boutique, lisibilité | Greg |
+| 4 | Manifeste PWA + service worker (installable, jeu hors connexion) | Dev |
+| 5 | Trancher sonar, relique, types de mineurs avancés | Game designer + Greg |
+| 6 | Audio, vibrations, écran Réglages (son, vibrations, remise à zéro) | Dev + DA |
+| 7 | Grands nombres (break_infinity), puis Capacitor et store | Dev |
+
+## 8. Publication
+
+```
+copie de travail                     dépôt gregoose92/deepmine            en ligne
+app/            ──── copier ───►     app/
+assets/         ──── copier ───►     app/public/assets/
+docs/, README   ──── copier ───►     docs/, README.md
+                                     branche → PR → fusion sur main
+                                              │
+                                     pages.yml : npm ci → npm run build
+                                     (tests + vite build → dist/) → deploy-pages
+                                              ▼
+                                     https://gregoose92.github.io/deepmine/
+```
+
+1. Faire passer `npm test` (le build échoue si un test casse).
+2. Copier `app/` et `assets/` (vers `app/public/assets/`) dans le dépôt. Le dépôt sert les images depuis `app/public/assets/` (`publicDir: 'public'` dans `vite.config.js`). Ne pas écraser `package.json`, `vite.config.js` ni `.github/` du dépôt.
+3. Branche, PR, fusion sur `main` : le déploiement Pages part tout seul (2 à 3 min).
+4. Vérifier sur iPhone. Si l'ancienne version reste affichée, recharger la page.
+
+Les sessions Claude ne peuvent pas changer les réglages du dépôt ni ouvrir github.io : Greg vérifie lui-même.

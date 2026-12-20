@@ -6,6 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DeepMine">
 <meta name="theme-color" content="#2A1B5E">
+<!-- CSP (audit S3) : tout vient du même site ; styles inline autorisés pour le bloc <style> de la page -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/v4-etalon/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/v4-etalon/icon.svg">
 <title>DeepMine</title>
 <style>
   /* Couleurs = THEME (theme.js, ART.md v2) */
@@ -18,9 +23,10 @@
   button { font: inherit; color: var(--text); border: 4px solid var(--outline); border-radius: 16px; min-height: 48px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; box-shadow: 0 5px 0 var(--outline); font-weight: 800; }
   button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--outline); }
   .btn { min-height: 56px; }
-  .b-primary { background: #3DE07A; color: var(--outline); box-shadow: 0 5px 0 #1E9E52, 0 5px 0 4px var(--outline); }
-  .b-secondary { background: #FFB020; color: var(--outline); }
-  .b-danger { background: #FF5C7A; color: var(--outline); }
+  /* Habillage v5 (DA) : images de bouton, couleurs de repli. Cibles ≥ 44 pt. */
+  .b-primary { background: #3DE07A url(assets/v5-ui/btn-primary.svg) center / 100% 100% no-repeat; color: var(--outline); text-shadow: 0 1px 0 #fff8; }
+  .b-secondary { background: #FFB020 url(assets/v5-ui/btn-secondary.svg) center / 100% 100% no-repeat; color: var(--outline); text-shadow: 0 1px 0 #fff8; }
+  .b-danger { background: #FF5C7A url(assets/v5-ui/btn-danger.svg) center / 100% 100% no-repeat; color: var(--outline); text-shadow: 0 1px 0 #fff8; }
   .b-off { background: #B9A8F0; color: var(--outline); opacity: 1; }
   button:disabled { opacity: .55; transform: none; }
   button.on { background: #FFD93D; color: var(--outline); }
@@ -67,14 +73,20 @@
   #offline[hidden] { display: none; }
   #offline .card { flex-direction: column; text-align: center; max-width: 340px; }
 
-  .shop-btn { position: absolute; right: 14px; bottom: 16px; z-index: 4; width: 56px; height: 56px; min-height: 56px; padding: 0; border-radius: 28px; font-size: 26px; background: #FFB020; box-shadow: 0 5px 0 var(--outline); }
+  .shop-btn { position: absolute; right: 14px; bottom: 16px; z-index: 4; width: 64px; height: 64px; min-width: 64px; min-height: 64px; padding: 0; border-radius: 32px; font-size: 26px; background: url(assets/v5-ui/btn-shop.svg) center / 100% 100% no-repeat; border: 0; }
   #shop { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; background: #0008; }
   #shop[hidden] { display: none; }
   .sheet { width: 100%; max-height: 82%; overflow-y: auto; background: linear-gradient(rgba(20,12,46,.6), rgba(20,12,46,.6)), url(assets/v4-etalon/shop-bg.svg) center / cover, #2A1B5E; border: 4px solid var(--outline); border-radius: 22px 22px 0 0; padding: 12px; }
   .sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   .sheet h2 { margin: 0; font-size: 20px; }
   .stabs { display: flex; gap: 6px; margin: 4px 0 10px; }
-  .stabs button { flex: 1; min-height: 48px; }
+  .stabs button { flex: 1; min-height: 48px; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 100%; border: 0; color: var(--outline); font-weight: 900; }
+  .stabs button[data-stab="mineurs"] { background-image: url(assets/v5-ui/tab-mineurs.svg); }
+  .stabs button[data-stab="pioche"] { background-image: url(assets/v5-ui/tab-pioche.svg); }
+  .stabs button[data-stab="prestige"] { background-image: url(assets/v5-ui/tab-prestige.svg); }
+  .stabs button.on { filter: brightness(1.15) drop-shadow(0 0 6px #FFE066); }
+  .sheet { background: url(assets/v5-ui/panel.svg) center / 100% 100% no-repeat; }
+  #shop { background: #0008 url(assets/v5-ui/shop-bg.svg) center / cover; }
   .sheet .close { min-width: 48px; min-height: 48px; padding: 0; }
   .sheet h3 { margin: 14px 0 6px; }
   .help { margin: 4px 0 8px; color: #E8E1FF; font-size: 14px; font-weight: 600; }
