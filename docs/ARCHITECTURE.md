@@ -1,117 +1,87 @@
 # Architecture : DeepMine
 
+> Mis à jour le 2026-12-20 pour refléter le code réel (JavaScript, pas TypeScript).
+
 ## 1. Principe directeur
 
-Séparer strictement **la logique de jeu** (pure, testable, sans dépendance au moteur) de **le rendu** (UI, animations, sons). Changer de moteur ne doit pas obliger à réécrire les équations.
+La logique de jeu est pure et testable (`core/`). Le rendu, l'interface et la persistance dépendent d'elle, jamais l'inverse. Changer de moteur ne doit pas réécrire les équations.
 
 ## 2. Vue d'ensemble
 
 ```
-┌──────────────────────────────────────────────┐
-│                 RENDU (moteur)               │
-│  Phaser / Godot : scènes, UI, animations     │
-└───────────────▲──────────────────┬───────────┘
-                │ état (lecture)   │ actions (intentions)
-                │                  ▼
-┌───────────────┴──────────────────────────────┐
-│          COUCHE APPLICATION                  │
-│  Boucle tick fixe (10 Hz) · file d'actions   │
-└───────────────▲──────────────────┬───────────┘
-                │                  │
-┌───────────────┴──────────────────▼───────────┐
-│          LOGIQUE DE JEU (pure)               │
-│  État · production · coûts · paliers · prestige│
-│  Aucun import du moteur                      │
-└───────────────▲──────────────────┬───────────┘
-                │                  │
-┌───────────────┴──────────────────▼───────────┐
-│          PERSISTANCE                         │
-│  Sauvegarde versionnée (saveVersion)         │
-│  Stockage : Preferences / IndexedDB          │
-└──────────────────────────────────────────────┘
+┌───────────────────────────────────────────────┐
+│  RENDU & INTERFACE      render/ · app/main.js │  Canvas 2D, boutique HTML, effets
+└───────▲──────────────────────────┬────────────┘
+        │ lecture de l'état        │ actions (tap, achats)
+┌───────┴──────────────────────────▼────────────┐
+│  BOUCLE 10 Hz           app/main.js           │  accumulateur, file d'actions
+└───────▲──────────────────────────┬────────────┘
+        │                          │
+┌───────┴──────────────────────────▼────────────┐
+│  LOGIQUE PURE           core/game.js          │  état, dégâts, minerais, mineurs,
+│                                               │  paliers, remontée, hors-ligne
+└───────▲──────────────────────────┬────────────┘
+        │                          │
+┌───────┴──────────────────────────▼────────────┐
+│  PERSISTANCE            save/save.js          │  saveVersion, migrations, backup
+└───────────────────────────────────────────────┘
 ```
 
-## 3. Arborescence cible (indicative)
+## 3. Arborescence réelle
 
-```
-deepmine/
-├── docs/                    # Documentation (ce dossier)
-├── src/
-│   ├── core/                # LOGIQUE PURE, zéro dépendance moteur
-│   │   ├── state.ts         # Structure de l'état
-│   │   ├── tick.ts          # Avancer le jeu d'un pas fixe
-│   │   ├── production.ts    # Calcul des débits
-│   │   ├── costs.ts         # Coûts et montées de prix
-│   │   ├── depth.ts         # Paliers de profondeur
-│   │   ├── prestige.ts      # Reset et gain de cristaux
-│   │   ├── offline.ts       # Calcul hors-ligne plafonné
-│   │   └── bignum.ts        # Grands nombres (wrapper)
-│   ├── save/
-│   │   ├── serialize.ts     # État ↔ JSON
-│   │   ├── migrations.ts    # Migrations par saveVersion
-│   │   └── storage.ts       # Accès au stockage local
-│   ├── app/
-│   │   ├── loop.ts          # Boucle 10 Hz, file d'actions
-│   │   └── actions.ts       # Intentions du joueur
-│   ├── render/              # DÉPENDANT DU MOTEUR
-│   │   ├── scenes/
-│   │   ├── ui/
-│   │   └── fx/
-│   └── data/                # Définitions statiques (machines, paliers)
-├── tests/
-│   ├── core/                # Tests unitaires de la logique
-│   └── save/                # Tests de migration
-└── README.md
-```
+Voir [HANDOFF §2](HANDOFF.md). Le plan cible en TypeScript (`core/tick.ts`, `data/`, `tests/save/`) est abandonné pour la phase 1. Les modules sont regroupés dans `core/game.js` et `app/main.js`.
 
 ## 4. Règles de dépendance
 
 | De | Vers | Autorisé |
 |---|---|---|
-| `render/` | `app/`, `core/`, `data/` | Oui |
-| `app/` | `core/`, `save/` | Oui |
-| `core/` | `data/` uniquement | Oui |
-| `core/` | `render/`, moteur, DOM | **Non** |
-| `save/` | `core/` | Oui |
+| `render/` | `core/` | Oui |
+| `app/` | `core/`, `save/`, `render/` | Oui |
+| `save/` | `core/` (grille) | Oui |
+| `core/` | rien | Aucune dépendance (ni DOM, ni canevas) |
 
 ## 5. Boucle de temps
 
-- **Tick logique fixe** : 10 Hz (100 ms), indépendant du framerate.
-- Accumulateur : le rendu avance à son rythme, la logique consomme le temps par pas de 100 ms.
-- Les actions du joueur sont mises en file et appliquées au prochain tick.
+- Tick logique : `TICK_SEC = 0,1 s`. Accumulateur dans `main.js`, indépendant du framerate.
+- Les actions du joueur (tap, achat) sont appliquées au prochain tick via `applyAction`.
+- Les coups des mineurs sont calculés dans `tick` (`minerAcc`) et renvoyés à l'appelant pour l'effet visuel.
+- Régénération : une case blessée reprend 5 % de ses PV max par seconde après 10 s sans coup (`regen`).
 
-## 6. Grands nombres
+## 6. Nombres
 
-- Dès le départ, toutes les quantités passent par `bignum.ts`.
-- Option : `break_infinity.js` ou format notation scientifique maison.
-- Interdiction de stocker une quantité en `number` brut hors de ce wrapper.
+- Phase 1 : valeurs en `number`. `core/bignum.js` fournit `fmt()` (K, M, B, T, puis notation 1,2e15).
+- Avant la phase 2 : remplacer le corps par break_infinity.js (mantisse et exposant).
+- Pas de nombre brut hors de ce module pour l'affichage.
 
 ## 7. Sauvegarde
 
 ```json
 {
-  "saveVersion": 1,
-  "savedAt": "2026-12-19T00:00:00Z",
+  "saveVersion": 9,
+  "savedAt": "2026-12-20T00:00:00Z",
   "state": { "...": "..." }
 }
 ```
 
-- `saveVersion` incrémenté à chaque changement de format.
-- `migrations.ts` : une fonction par version, appliquée en chaîne.
-- Sauvegarde locale d'abord ; sync cloud (Firebase) reportée après le MVP.
+- Clé `deepmine`, copie de secours `deepmine.backup`.
+- Une migration par version dans `save/save.js` (`migrations[v]` transforme v en v+1), appliquée en chaîne.
+- Version future : refusée. Corruption : repli sur la copie.
+- Toute migration vient avec son test dans `tests/game.test.js`.
 
 ## 8. Calcul hors-ligne
 
-| Paramètre | Valeur proposée |
+| Paramètre | Valeur |
 |---|---|
-| Plafond de temps hors-ligne | 8 h (à valider) |
-| Méthode | `production × min(Δt, plafond)`, pas de simulation tick par tick |
-| Affichage | Écran de retour avec gains détaillés |
+| Plafond | 8 h (12 h avec le nœud 6) |
+| Méthode | `dégâts/s des mineurs × min(Δt, plafond) × multiplicateur`, sans simulation case par case |
+| Filons | Exclus |
+| Affichage | Écran de retour avec le gain |
 
-## 9. Décisions techniques ouvertes
+## 9. Décisions techniques
 
-| Sujet | Options | Reco |
+| Sujet | Choix en vigueur | Raison |
 |---|---|---|
-| Moteur | Phaser 3 + Capacitor / Godot 4 / Unity 2D | Phaser + Capacitor |
-| Langage | TypeScript | TypeScript |
-| Stockage | Capacitor Preferences / IndexedDB | Capacitor Preferences |
+| Moteur | Canvas 2D nu | Prototype déjà en place, pas besoin de moteur (D1) |
+| Langage | JavaScript (modules ES) | Simplicité, pas de build complexe ; TypeScript possible plus tard |
+| Build | Vite (dépôt) + tests `node --test` | Déploiement GitHub Pages |
+| Stockage | `localStorage` (clé `deepmine`) | Suffisant en PWA ; Capacitor Preferences en phase 4 |

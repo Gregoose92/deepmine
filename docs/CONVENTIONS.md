@@ -1,6 +1,6 @@
 # Conventions : DeepMine
 
-## 1. Langue
+## 1. Langue (et langage du code)
 
 | Élément | Langue |
 |---|---|
@@ -12,7 +12,7 @@
 
 | Type | Convention | Exemple |
 |---|---|---|
-| Fichiers | kebab-case ou camelCase selon le moteur | `production.ts` |
+| Fichiers | camelCase ou kebab-case | `game.js`, `hud-fx.js` (code réel : JavaScript) |
 | Types | PascalCase | `GameState` |
 | Fonctions et variables | camelCase | `computeProduction` |
 | Constantes | SCREAMING_SNAKE | `TICK_RATE_HZ` |

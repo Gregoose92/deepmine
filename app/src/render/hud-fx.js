@@ -77,11 +77,12 @@ export function spawnImpact(fx, x, y, dmg, rem, crit, shake = true) {
       s: 2 + Math.random() * 3,
     });
   }
-  if (shake) fx.shake = Math.min(6, (fx.shake || 0) + (crit ? 4 : 1.5));
+  if (shake) { fx.shake = Math.max(fx.shake || 0, crit ? 6 : 4); fx.shakeRate = fx.shake / 0.12; }
 }
 
 export function stepImpact(fx, dt) {
   for (const k of fx.picks || []) k.t += dt;
+  if (fx.jolt) { fx.jolt.t += dt; if (fx.jolt.t > 0.12) fx.jolt = null; }
   fx.picks = (fx.picks || []).filter((k) => k.t < PICK_DUR);
   for (const s of fx.shards) {
     s.x += s.vx * dt;
@@ -95,7 +96,7 @@ export function stepImpact(fx, dt) {
   }
   fx.hits = fx.hits.filter((h) => h.life > 0);
   fx.flash = Math.max(0, (fx.flash || 0) - dt * 4);
-  fx.shake = Math.max(0, (fx.shake || 0) - dt * 30);
+  fx.shake = Math.max(0, (fx.shake || 0) - dt * (fx.shakeRate || 0));
 }
 
 export function drawImpact(ctx, fx) {
@@ -129,11 +130,6 @@ export function drawImpact(ctx, fx) {
     ctx.strokeText(`-${h.dmg}`, h.x, y);
     ctx.fillStyle = h.crit ? '#FFD93D' : '#FF5C7A';
     ctx.fillText(`-${h.dmg}`, h.x, y);
-    ctx.font = '800 12px system-ui, sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeText(`${h.rem} PV`, h.x, h.y + 12);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(`${h.rem} PV`, h.x, h.y + 12);
   }
   ctx.restore();
 }
@@ -172,10 +168,10 @@ export function drawMarkers(ctx, w, state, now) {
 
 // Mineurs automatiques : un petit mineur arrive sur la case, frappe avec sa pioche, puis repart.
 // fx.visits : { x, y, t, side } ; t en secondes, durée VISIT_S.
-const VISIT_S = 0.35;
+const VISIT_S = 0.6;
 export function spawnMinerVisit(fx, x, y) {
   fx.visits = fx.visits || [];
-  if (fx.visits.length > 12) return;
+  if (fx.visits.length > 6) return;
   fx.visits.push({ x, y, t: 0, side: Math.random() < 0.5 ? -1 : 1 });
 }
 
@@ -187,12 +183,12 @@ export function stepVisits(fx, dt) {
 export function drawMinerVisits(ctx, fx, cs, img) {
   for (const v of fx.visits || []) {
     const k = v.t / VISIT_S;                       // 0 → 1
-    const s = cs * 0.8;
+    const s = cs * 0.7;
     const ease = Math.sin(k * Math.PI);            // arrive, frappe, repart
-    const ox = v.side * cs * 0.55 * (1 - ease);     // se rapproche de la case
-    const swing = Math.sin(k * Math.PI * 4) * 0.7; // coup de pioche
+    const ox = v.side * cs * 0.6 * (1 - ease);      // glisse depuis le côté, sans tremblement
+    const swing = Math.sin(k * Math.PI * 2) * 0.5; // un seul coup de pioche
     ctx.save();
-    ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+    ctx.globalAlpha = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3); // reste lisible, puis disparaît
     ctx.translate(v.x + ox, v.y);
     ctx.rotate(swing * v.side * 0.4);
     if (img) ctx.drawImage(img, -s / 2, -s / 2, s, s);
@@ -201,28 +197,35 @@ export function drawMinerVisits(ctx, fx, cs, img) {
 }
 
 // Pioche : frappe à chaque tap. Pivot du manche (16,56) dans un viewBox 64.
-export const PICK_DUR = 0.22;
+export const PICK_DUR = 0.25;
 export function spawnPick(fx, x, y, lvl, cs) {
   fx.picks = fx.picks || [];
-  fx.picks.push({ x, y, t: 0, lvl, size: cs * 0.9 });
+  fx.picks.push({ x, y, t: 0, lvl, size: cs * 1.2 });
 }
 export function drawPicks(ctx, fx, imgs) {
   for (const k of fx.picks || []) {
-    const img = imgs[Math.min(imgs.length - 1, Math.max(0, k.lvl))];
-    if (!img) continue;
     const u = Math.min(1, k.t / PICK_DUR);
-    const ease = u < 0.6 ? u / 0.6 : 1 - (u - 0.6) / 0.4 * 0.3;
-    const ang = -1.1 + 1.45 * ease;               // lève puis frappe
+    // lève (0 → 0,6), frappe (0,6 → 1) : rotation de ~110°
+    const ease = u < 0.6 ? u / 0.6 : 1 - ((u - 0.6) / 0.4) * 0.25;
+    const ang = -1.2 + 1.9 * ease;
     const s = k.size / 64;
+    const img = imgs[Math.min(imgs.length - 1, Math.max(0, k.lvl))];
     ctx.save();
     ctx.globalAlpha = 1 - Math.max(0, (u - 0.85) / 0.15);
     ctx.translate(k.x, k.y);
     ctx.rotate(ang);
-    ctx.drawImage(img, -16 * s, -56 * s, 64 * s, 64 * s);
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img, -16 * s, -56 * s, 64 * s, 64 * s);
+    } else {
+      // repli : manche + tête dessinés en vectoriel
+      ctx.strokeStyle = '#140C2E'; ctx.lineCap = 'round'; ctx.lineWidth = 0.14 * k.size;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26 * s, -32 * s); ctx.stroke();
+      ctx.strokeStyle = '#B8C2D6'; ctx.lineWidth = 0.08 * k.size;
+      ctx.beginPath(); ctx.moveTo(14 * s, -40 * s); ctx.quadraticCurveTo(36 * s, -46 * s, 44 * s, -24 * s); ctx.stroke();
+    }
     ctx.restore();
   }
 }
-
 // Icônes de minerai en vol vers le HUD (fx.fly : {x,y,tx,ty,t,img}).
 export const FLY_DUR = 0.45;
 export function stepFly(fx, dt) {

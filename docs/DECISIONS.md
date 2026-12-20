@@ -2,6 +2,37 @@
 
 Journal des choix. Un choix ouvert reste ouvert tant qu'il n'est pas tranché par Greg.
 
+## Tableau récapitulatif : décisions en vigueur (2026-12-20)
+
+Ce tableau résume l'état actuel. Les décisions barrées sont remplacées. Le journal détaillé ci-dessous n'est pas réécrit.
+
+| # | Sujet | Décision en vigueur | Statut |
+|---|---|---|---|
+| D1 | Moteur | Canvas 2D nu, Phaser reporté | ✅ En vigueur |
+| D2 | Plateforme | iPhone en PWA, Capacitor en phase 4 | ✅ En vigueur |
+| D3 | Monétisation | Aucune | ✅ En vigueur |
+| D4 | Sync cloud | Reportée après la phase 2 | ⚠️ Ouvert |
+| D5 | Surface de jeu | ~~Coupe verticale~~ · ~~grille 8 × 9~~ → **grille 6 × 8** (D17) | ✅ En vigueur (6 × 8) |
+| D6 | Prestige | Volontaire (remontée) | ✅ En vigueur |
+| D7 | Avancée | ~~Minerais cumulés / 10~~ → **tableaux cassés × 5 m** (D16) | ✅ En vigueur (5 m) |
+| D8 | Tap en fin de phase | Filons ★ (×5, 60 s) et sonar ◉ (nœud 11, à brancher) | ✅ En vigueur |
+| D9 | Monnaies | ~~Deux monnaies (brut, argent)~~ → **quatre minerais** (D15) | ✅ En vigueur (4) |
+| D10 | Aperçu prestige | Gain affiché, seuil **520 m** (balance v2) et non « P1 » | ✅ En vigueur (seuil modifié) |
+| D11 | Hors-ligne | Plafond 8 h, 12 h avec le nœud 6 | ✅ En vigueur |
+| D12 | Interface | ~~Barre de navigation basse~~ → icône 🛒 et boutique (D19) | ✅ En vigueur (D19) |
+| D13 | Spec v2 (PV, mineurs, remontée, feedback) | PV : formule et base remplacées (2150, ×1,09/10 m). Remontée, arbre, feedback en vigueur | ⚠️ Partiellement remplacée |
+| D14 | Formation des mineurs | Formation B3 à 800 fer, spécialisations à 800 or | ✅ En vigueur (coût rééquilibré) |
+| D15 | Spec v3 (multi-minerais) | Table par palier, monnaie fixe. ~~Coût mineur 50 ×1,15~~ → 100 ×1,25 | ✅ En vigueur (coûts rééquilibrés) |
+| D16 | Retours de Greg (tableaux, filon doré, sonar, Ferveur, régénération) | Filon doré et Ferveur branchés. Sonar **non branché** (« bientôt ») | ⚠️ Sonar à trancher |
+| D17 | Barres de PV retirées, grille 6 × 8, migration v8 | En vigueur. Sauvegarde aujourd'hui en **v9** | ✅ En vigueur |
+| D18 | Améliorations des mineurs E1 à E4 | En vigueur, valeurs réduites (balance v1) | ✅ En vigueur |
+| D19 | Boutique en trois onglets | En vigueur | ✅ En vigueur |
+| Bal. v1 | Ralentissement des PV, coûts, Ferveur, régénération | ~~Valeurs initiales~~ → remplacées par la balance v2 | ~~Obsolète~~ |
+| Bal. v2 | PV_BASE 2150, seuil 520 m, mineur 100 ×1,25 | Valeurs en vigueur, mesurées par `sim-fast.mjs` | ✅ En vigueur |
+| Prestige | Diamants = plancher(√(profondeur / 50)) | Inchangé | ✅ En vigueur |
+| Objectifs | 3 objectifs, récompense 60 s de production | En vigueur | ✅ En vigueur |
+
+
 ## Décisions ouvertes
 
 | # | Sujet | Options | Recommandation | Statut |
@@ -266,6 +297,152 @@ Inchangé : `diamants = plancher(racine(profondeur max / 50))`. Une remontée à
 - Un script (ou un test dans `core/`) qui fait tourner la progression en accéléré et sort le temps réel de chaque palier. Les cibles : P1 ~30 min, P2 ~1 jour (≈ 4 h actives), premier prestige ~2 h.
 - Si P1 tombe avant 30 min, augmenter la base des PV ou les coûts de la pioche I avant de toucher aux paliers.
 
+## Trésors sous les cailloux et collection (2026-12-20, demande de Greg)
+
+Chaque caillou détruit peut cacher un trésor. Le tirage a lieu une fois par caillou, après la pépite. Les trésors donnent surtout de la collection et des bonus plafonnés. Ils ne cassent pas l'économie.
+
+### 1. Tirage par caillou détruit
+
+| Palier | Rien | Fossile | Gemme | Géode | Bourse | Coffre | Pépite géante | Rune | Relique |
+|---|---|---|---|---|---|---|---|---|---|
+| P0 (0 à 50 m) | 95 % | 4 % | · | · | 1 % | · | · | · | · |
+| P1 (50 à 200 m) | 90 % | 3 % | 2 % | 1 % | 2 % | 1 % | · | 1 % | · |
+| P2 (200 à 500 m) | 85 % | 3 % | 2 % | 2 % | 2 % | 2 % | 0,5 % | 2 % | 1,5 % |
+| P3 (500 m et plus) | 84 % | 2 % | 2 % | 2 % | 2 % | 2 % | 0,5 % | 2 % | 3,5 % |
+
+Chaque ligne fait 100 %. Le tirage ne dépend pas des améliorations, pour rester lisible. Les 8 visuels du DA (fossile, gemme, coffre, relique, pépite géante, rune, bourse, géode) correspondent aux 8 types de cette table.
+
+### 2. Les trésors
+
+| Trésor | Effet immédiat | Ce qui reste |
+|---|---|---|
+| Fossile | Rien | Entrée dans le musée (3 par palier, 12 au total) |
+| Gemme | Rien | Entrée dans la collection des gemmes (8 au total) |
+| Géode | 100 minerais du palier | Rien |
+| Bourse | `0,5 × PV max` minerais du palier | Rien |
+| Coffre | `2 × PV max` minerais, tirés selon la table du palier | Rien |
+| Pépite géante (P2 et plus) | `5 × PV max` minerais, tirés selon la table du palier | Rien |
+| Rune | Minerais ×2 pendant 30 s. Ne se cumule pas, la durée se remet à 30 s | Rien |
+| Relique | Permanente : +1 % de dégâts du tap, ou +1 % de dégâts des mineurs, ou +1 % de filon (au choix) | Max 6 reliques par partie. Au-delà, les doublons donnent 100 minerais |
+
+Doublon d'un fossile ou d'une gemme : 50 minerais du palier, pas de bonus supplémentaire.
+
+Les reliques sont remises à zéro au prestige, comme les mineurs. Les diamants, les nœuds de surface et le musée restent.
+
+### 3. Collection et récompenses de complétion
+
+| Collection | Contenu | Récompense quand complète |
+|---|---|---|
+| Musée P0 | 3 fossiles | +5 % de cuivre tiré |
+| Musée P1 | 3 fossiles | +5 % de fer tiré |
+| Musée P2 | 3 fossiles | +5 % d'or tiré |
+| Musée P3 | 3 fossiles | +5 % de cristal tiré |
+| Gemmes | 8 gemmes (2 en P1, 3 en P2, 3 en P3) | +1 % de minerais, tous types, par gemme (max +8 %) |
+| Reliques | 6 reliques | Une seule fois : 3 diamants de prestige |
+
+Plafond des bonus de collection : +20 % sur les minerais, à l'échelle du jeu. Le musée est permanent. Les fossiles restent dans le musée après le prestige.
+
+### 4. Compatibilité avec l'économie et l'équilibrage
+
+| Vérification | Résultat |
+|---|---|
+| Apport moyen des trésors minerais (bourse, géode, coffre, pépite) | Environ +6 % à P1, +8 % à P3 du flux de minerais |
+| Rune (temps de présence) | Environ 3 % du temps à P1, 6 % à P3 (×2 pendant 30 s) |
+| Total estimé | Environ +9 % à P1 et +14 % à P3. Plus élevé qu'avant : à surveiller au codeur |
+| Reliques et collection | Plafonds ci-dessus, qui restent sous les coûts |
+| P1 à 30 min | Les trésors ajoutent moins de 5 % au débit, donc la cible ne bouge pas |
+
+Ces chiffres sont calculés à la main, comme pour l'équilibrage. À vérifier au codeur.
+
+### 5. Animation des mineurs (demande de Greg)
+
+- Retour d'une animation légère : le mineur fait un petit geste de pioche toutes les 0,8 s (scale 1 → 0,95 → 1, 0,4 s).
+- Pas de tremblement d'écran pour les mineurs. Le tremblement reste réservé au tap.
+
+## Spec v4 : options de pioche et de mineurs (2026-12-20, inspirée de Cookie Clicker et Tap Titan)
+
+Principes repris, sans copie : chaque option a un coût qui grandit, un plafond, des paliers de milestone, et une monnaie fixe (règle v3).
+
+### 1. Options de pioche
+
+| Code | Option | Effet par niveau | Base | Croissance | Max | Monnaie (fixe) | Déblocage |
+|---|---|---|---|---|---|---|---|
+| A1 | Pioche I | +1 dégât | 20 | ×1,5 | 10 | Cuivre | Départ |
+| A4 | Critique | +2 % de chance de coup critique (base 5 %), dégâts ×2 de base | 150 | ×1,4 | 10 (13 % → ×2 max) | Cuivre | Départ |
+| A5 | Multiplicateur critique | +0,25 au multiplicateur (base ×2) | 400 | ×1,5 | 10 (×4,5 max) | Cuivre | Après A4 niv 3 |
+| A6 | Autoclick | Cadence auto : base 0,5 coup/s, +0,1/s par niveau | 1 500 | ×1,4 | 10 (1,5 coup/s max) | Cuivre | Après A1 niv 5 |
+| A7 | Voisins | Chance par coup de frapper les 4 cases voisines, même dégât. Base 0 %, +3 % par niveau | 800 | ×1,4 | 10 (30 % max) | Cuivre | Après A1 niv 5 |
+| B4 | Critique II | Chance +3 % supplémentaire, multiplicateur ×+0,5 | 300 | ×1,5 | 10 | Fer | P1 |
+| B5 | Autoclick II | Cadence +0,2/s par niveau (cumulé avec A6) | 600 | ×1,5 | 10 | Fer | P1 |
+| B6 | Voisins II | Chance +3 % supplémentaire, cases en diagonale incluses | 900 | ×1,5 | 10 | Fer | P1 |
+
+Cumul du plafond de cadence : 0,5 + 1,0 (A6) + 2,0 (B5) = 3,5 coups/s. Au-delà, seules les améliorations à monnaie supérieure.
+
+### 2. Options de mineurs
+
+| Code | Option | Effet par niveau | Base | Croissance | Max | Monnaie | Déblocage |
+|---|---|---|---|---|---|---|---|
+| M1 | Critique mineur | +1 % de chance de coup critique (base 3 %), dégâts ×2 | 300 | ×1,4 | 10 (13 % max) | Cuivre | Achat du 1er mineur |
+| M2 | Zone mineur | +2 % de chance de toucher une case voisine (base 0 %) | 1 000 | ×1,5 | 10 (20 % max) | Cuivre | Formation |
+| M3 | Équipe critique | +2 % de chance critique des mineurs, +0,5 au multiplicateur | 500 | ×1,5 | 10 | Fer | P1 |
+| M4 | Cadence mineur | +1 % de cadence par niveau (E1 reste la base) | 400 | ×1,4 | 10 | Cuivre | Achat du 1er mineur |
+
+Les mineurs gardent E1 à E4 de la spec D18. Les options ci-dessus s'ajoutent, sans les remplacer.
+
+### 3. Milestones (paliers de niveau)
+
+| Niveau d'une option | Bonus |
+|---|---|
+| 10 | Effet de l'option ×2 |
+| 25 | ×2 supplémentaire (×4 au total) |
+| 50 | ×2 supplémentaire (×8 au total) |
+| 100 | ×2 supplémentaire (×16 au total) |
+
+Les milestones s'appliquent à l'effet de base de l'option, pas au cumul des autres. Ils restent dans la monnaie de l'option.
+
+### 4. Succès avec bonus
+
+| Succès | Condition | Récompense permanente |
+|---|---|---|
+| Premier coup | 100 coups de pioche | +1 % de dégâts |
+| Casseur | 1 000 cailloux cassés | +2 % de minerais |
+| Critique | 500 critiques | +1 % de chance critique (tous) |
+| Chaîne | 100 coups voisins | +1 % de chance voisins |
+| Équipe | 10 mineurs | +2 % de dégâts des mineurs |
+| Palier P1 | P1 atteint | +3 % de minerais |
+| Palier P2 | P2 atteint | +3 % de minerais |
+| Palier P3 | P3 atteint | +3 % de minerais |
+
+Plafond total des succès : +15 % sur les minerais, +10 % sur les dégâts. Les succès restent après le prestige.
+
+### 5. Boosts actifs
+
+| Boost | Effet | Durée | Recharge |
+|---|---|---|---|
+| Ferveur (D16) | +50 % de dégâts | 30 s | 300 s |
+| Surchauffe | Autoclick ×2 | 10 s | 180 s |
+| Ruée | Critique ×2 (chance inchangée) | 20 s | 240 s |
+
+Un seul boost actif à la fois. Les boosts ne se cumulent pas entre eux.
+
+### 6. Compatibilité avec P1 ~30 min
+
+| Point | Effet estimé (à la main) |
+|---|---|
+| Autoclick base 0,5/s | Ajoute ~0,5 coup/s dès l'achat. Coût 1 500 cuivre : il vient après la pioche I niv 5, donc vers la fin de P0 |
+| Critique (5 %, ×2) | +5 % de dégâts moyens au départ |
+| Voisins (0 % base) | Nul au départ. Pas de gain avant l'achat |
+| Milestones | Accélèrent seulement après un investissement important, donc après P1 |
+| Succès et boosts | Moins de 5 % cumulés en P1 |
+
+Cette spec ajoute surtout de la profondeur après P1. Le rythme de 30 min reste possible si l'autoclick reste à 0,5/s de base. Au-delà, il faudra vérifier au codeur, car l'autoclick et les voisins sont les plus gros leviers.
+
+### 7. Points à trancher
+
+- Autoclick : base 0,5/s ou 1/s ? Recommandation : 0,5/s, pour garder P1 ~30 min.
+- Voisins : 4 cases ou 8 ? Recommandation : 4 (orthogonales), B6 ajoute les diagonales.
+- Plafond de cadence total : 3,5/s. Recommandation : garder, sinon le jeu se joue sans toucher.
+
 ## Équilibrage v2 (valeurs finales, 2026-12-20)
 
 Mesure : `node tests/sim-fast.mjs` (joueur de référence : 3 taps/s, achats chaque seconde, pas de 1 s, plafond 2 h).
@@ -279,3 +456,9 @@ Mesure : `node tests/sim-fast.mjs` (joueur de référence : 3 taps/s, achats cha
 
 Résultats mesurés (seeds 1234 et 42) : P1 (50 m) en 29 min, P2 (200 m) en 58 min, P3 (500 m) en 1 h 51 min, premier prestige possible vers 1 h 55 min.
 Note : le seuil de prestige est à 520 m, donc à peu près 2 h à ce rythme.
+
+### Mise à jour 2026-12-20 (codeur) : trésors et vérification d'équilibrage
+- Trésors implémentés selon la spec 8 types (game.js : `rollTreasure`, `applyTreasure`, `collectionBonus`). Rune = ×2 pendant 30 s. Reliques : catégorie choisie automatiquement (la moins fournie) : à confirmer par le game designer, la spec dit « au choix ».
+- Sauvegarde v10 (musée, gemmes, reliques, rune).
+- Simulation après trésors : P1 à 29–30 min, P2 58 min, P3 1 h 48 min, premier prestige vers 1 h 50 (seeds 1234 et 42).
+- Cailloux : plus de chiffre PV ; fissures et tressaillement au tap ; tremblement d'écran 4 à 6 px pendant 120 ms, au tap seulement.

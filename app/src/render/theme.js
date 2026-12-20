@@ -23,10 +23,12 @@ export const THEME = {
 
 export const ASSETS = {
   // Jeu d'assets v4 (étalon validé par Greg, 2026-12-19)
-  rock: ['assets/v4-etalon/pebble-p0.svg', 'assets/v4-etalon/pebble-p1.svg', 'assets/v4-etalon/pebble-p2.svg', 'assets/v4-etalon/pebble-p3.svg'],
+  // 3 variantes par palier (DA) ; la variante se choisit par hash de la case.
+  rock: [0, 1, 2, 3].map((p) => ['a', 'b', 'c'].map((v) => `assets/v4-etalon/pebble-p${p}-${v}.svg`)),
   ore: { copper: 'assets/v4-etalon/ore-copper.svg' },
   drill: 'assets/v4-etalon/machine-drill.svg',
   miner: 'assets/v4-etalon/miner.svg',
+  treasure: { fossile: 'assets/v4-etalon/treasures/fossile.svg', gemme: 'assets/v4-etalon/treasures/gemme.svg', geode: 'assets/v4-etalon/treasures/geode.svg', bourse: 'assets/v4-etalon/treasures/bourse.svg', coffre: 'assets/v4-etalon/treasures/coffre.svg', 'pepite-geante': 'assets/v4-etalon/treasures/pepite-geante.svg', rune: 'assets/v4-etalon/treasures/rune.svg', relique: 'assets/v4-etalon/treasures/relique.svg' },
   pickaxe: ['assets/v4-etalon/pickaxe-1.svg', 'assets/v4-etalon/pickaxe-2.svg', 'assets/v4-etalon/pickaxe-3.svg', 'assets/v4-etalon/pickaxe-4.svg'],
 };
 

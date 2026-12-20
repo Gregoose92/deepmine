@@ -8,6 +8,7 @@ import {
 import { fmt } from '../core/bignum.js';
 import { loadState, saveState } from '../save/save.js';
 import { ASSETS } from '../render/theme.js';
+import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus } from '../core/game.js';
 import { drawMine, cellAt, cellSize } from '../render/view.js';
 import { drawGauge, drawFloaters, spawnImpact, stepImpact, drawImpact, drawPicks, spawnPick, stepFly, drawFly, drawMarkers, spawnMinerVisit, stepVisits, drawMinerVisits } from '../render/hud-fx.js';
 
@@ -234,7 +235,9 @@ function renderShop() {
   $('mineurs').hidden = shopTab !== 'mineurs';
   $('pioche').hidden = shopTab !== 'pioche';
   $('prestige').hidden = shopTab !== 'prestige';
+  $('collection').hidden = shopTab !== 'collection';
   if (shopTab === 'prestige') renderPrestigeTab();
+  if (shopTab === 'collection') renderCollection();
 }
 
 function renderPrestigeTab() {
@@ -296,6 +299,8 @@ function frame(now) {
         // Pas de "+N" sur la pierre : le gain part vers le compteur du HUD (pioche animée à la place)
         const lvl = ['A1', 'B1', 'C1', 'D2'].filter((k) => state.up[k] > 0).length;
         spawnPick(fx, cx + cs * 0.35, cy + cs * 0.45, Math.max(0, lvl - 1), cs);
+        fx.jolt = { r, c, t: 0 };
+        if (res.treasure) fx.floaters.push({ x: cx, y: cy - cs * 0.3, life: 1.6, vy: -0.8, text: res.treasure.text, crit: true });
         if (res.pepite) navigator.vibrate?.(18);
         flyOre(res.gain, cx, cy);
       }
@@ -304,7 +309,7 @@ function frame(now) {
     if (r.pepites.length) navigator.vibrate?.(18);
     // coups des mineurs : éclats + petit mineur qui frappe (limité pour rester fluide)
     const cs0 = cellSize(canvas.clientWidth);
-    for (const h of r.hits.slice(0, 4)) {
+    for (const h of r.hits.slice(0, 3)) {
       const cx = h.c * cs0 + cs0 / 2;
       const cy = h.r * cs0 + cs0 / 2;
       spawnMinerVisit(fx, cx, cy);
@@ -379,11 +384,12 @@ addEventListener('pagehide', persist);
 async function start() {
   state = loadState(localStorage) ?? createState();
   lastBoards = state.rowsCleared;
-  images.rock = await Promise.all(ASSETS.rock.map(loadImage));
+  images.rock = await Promise.all(ASSETS.rock.map((vs) => Promise.all(vs.map(loadImage))));
   images.ores = await Promise.all(ORES.map((o) => loadImage(ORE_ICON[o])));
   images.drill = await loadImage(ASSETS.drill);
   images.miner = await loadImage(ASSETS.miner);
   images.pick = await Promise.all(ASSETS.pickaxe.map(loadImage));
+  images.pick = images.pick.filter(Boolean);
   if (state.lastSeen && Date.now() - state.lastSeen > 60_000) {
     const r = offline(state, Date.now() - state.lastSeen);
     if (r.produced > 0) {
@@ -416,4 +422,29 @@ function flyOre(gain, x, y) {
   chip.classList.remove('bump');
   void chip.offsetWidth;
   chip.classList.add('bump');
+}
+
+// Onglet Collection : musée (fossiles), gemmes, reliques, et bonus actifs.
+const TREASURE_NAME = { fossile: 'Fossile', gemme: 'Gemme', geode: 'Géode', bourse: 'Bourse', coffre: 'Coffre', 'pepite-geante': 'Pépite géante', rune: 'Rune', relique: 'Relique' };
+function renderCollection() {
+  const slot = (src, on) => `<span class="slot ${on ? '' : 'off'}">${on ? `<img src="${src}" alt="" width="40" height="40">` : '?'}</span>`;
+  const museum = ORES.map((ore, i) => {
+    const n = state.museum[i];
+    const row = Array.from({ length: MUSEUM_SLOTS }, (_, k) => slot(ASSETS.treasure.fossile, k < n)).join('');
+    const bonus = n >= MUSEUM_SLOTS ? '+5 % ✔' : `${n}/${MUSEUM_SLOTS}`;
+    return `<div class="crow"><b>Musée P${i}</b><span class="slots">${row}</span><em>${bonus}</em></div>`;
+  }).join('');
+  const gemTotal = state.gems.reduce((a, b) => a + b, 0);
+  const gems = [1, 2, 3].map((p) => {
+    const row = Array.from({ length: GEM_SLOTS[p] }, (_, k) => slot(ASSETS.treasure.gemme, k < state.gems[p])).join('');
+    return `<div class="crow"><b>Gemmes P${p}</b><span class="slots">${row}</span></div>`;
+  }).join('');
+  const relicN = RELIC_MAX;
+  const relicTotal = state.relics.tap + state.relics.miner + state.relics.filon;
+  const relics = `<div class="crow"><b>Reliques</b><span class="slots">${Array.from({ length: relicN }, (_, k) => slot(ASSETS.treasure.relique, k < relicTotal)).join('')}</span><em>${state.relicDone ? '3 ◆ reçus' : relicTotal + '/' + relicN}</em></div>`;
+  const bonusTxt = ORES.map((ore, i) => `${ore} +${Math.round(collectionBonus(state, i) * 100)} %`).join(' · ');
+  setIfChanged($('collection'), `
+    <p class="hint">Bonus actifs : ${bonusTxt} · Gemmes : ${gemTotal}</p>
+    ${museum}${gems}${relics}
+    <p class="hint">Les fossiles et les gemmes restent après le prestige. Les reliques repartent à zéro.</p>`);
 }
