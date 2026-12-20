@@ -358,3 +358,23 @@ test('a malformed board (NaN, wrong size) is regenerated', () => {
   assert.ok(s.rows.every((r) => r.length === 6 && r.every((v) => Number.isFinite(v))));
   assert.equal(ensureB(s), false);   // un tableau sain n'est pas touché
 });
+
+// Taille de case : min(largeur / 6, hauteur / 8) (UI-UX §6.2)
+import { cellSize as cs6 } from '../src/render/view.js';
+test('cellSize takes the smaller of width/6 and height/8', () => {
+  assert.equal(cs6(390, 600), 60);   // largeur limite : (390-30)/6 = 60
+  assert.equal(cs6(375, 400), 50);   // hauteur limite : 400/8 = 50
+  assert.equal(cs6(375), Math.floor((375 - 30) / 6));  // sans hauteur : ancien comportement
+});
+
+// Cases rectangulaires : le clic tombe sur la même case que le rendu (largeur W/6, hauteur H/8).
+import { gridDims as gd, pointToCell as p2c } from '../src/render/view.js';
+test('rectangular cells: hit-test matches the drawn cell', () => {
+  const d = gd(300, 800);                       // cw = 45, ch = 100
+  assert.equal(d.cw, 45);
+  assert.equal(d.ch, 100);
+  const rect = { left: 0, top: 0, width: 300, height: 800 };
+  // Clic au centre de la case (colonne 2, ligne 3)
+  const x = 2 * d.cw + d.cw / 2, y = 3 * d.ch + d.ch / 2;
+  assert.equal(p2c(x, y, rect, 300, 8, 0, 800).cell, 3 * 6 + 2);
+});

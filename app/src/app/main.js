@@ -4,7 +4,7 @@ import { fmt } from '../core/bignum.js';
 import { loadState, saveState } from '../save/save.js';
 import { ASSETS } from '../render/theme.js';
 import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus, SUCCESS, activateSurch, activateRuee } from '../core/game.js';
-import { drawMine, cellAt, cellSize, pointToCell } from '../render/view.js';
+import { drawMine, cellAt, gridDims, pointToCell, GRID_RESERVE } from '../render/view.js';
 // Répétition « maintenir » : même logique que src/app/hold.js (testée là-bas).
 // Inlinée ici : un fichier de module manquant sur le dépôt bloquait tout le jeu au démarrage.
 function tapsDue(lastMs, nowMs, intervalMs, cap = 5) {
@@ -73,7 +73,7 @@ let bannerTimer = null;
 // Saisie multi-pointeurs (B4, B5) : un état par pointeur, capture pour ne pas perdre le doigt.
 const pointers = new Map();
 function cellFromEvent(e) {
-  return pointToCell(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas.clientWidth, state.rows.length);
+  return pointToCell(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas.clientWidth, state.rows.length, 0, canvas.clientHeight - GRID_RESERVE);
 }
 function hit(cell, x, y) {
   if (cell >= 0) enqueue({ type: 'tap', cell, x, y });
@@ -443,11 +443,12 @@ function frameBody(now) {
       const a = queue.shift();
       const res = applyAction(state, a);
       if (a.type === 'tap' && res.hit > 0) {
-        const cs = cellSize(canvas.clientWidth);
+        const g = gridDims(canvas.clientWidth, canvas.clientHeight - GRID_RESERVE);
+        const cs = g.cs;
         const r = Math.floor(a.cell / COLS);
         const c = a.cell % COLS;
-        const cx = c * cs + cs / 2;
-        const cy = r * cs + cs / 2;
+        const cx = c * g.cw + g.cw / 2;
+        const cy = r * g.ch + g.ch / 2;
         spawnImpact(fx, cx, cy, res.hit, state.rows[r] ? state.rows[r][c] : 0, res.filon);
         // Pas de "+N" sur la pierre : le gain part vers le compteur du HUD (pioche animée à la place)
         const lvl = ['A1', 'B1', 'C1', 'D2'].filter((k) => state.up[k] > 0).length;
@@ -463,10 +464,11 @@ function frameBody(now) {
     if (state.ev && state.ev.id !== lastEvent) { lastEvent = state.ev.id; if (lastEvent) showBanner(`Événement : ${EVENTS[lastEvent].name}`); }
     if (r.pepites.length) navigator.vibrate?.(18);
     // coups des mineurs : éclats + petit mineur qui frappe (limité pour rester fluide)
-    const cs0 = cellSize(canvas.clientWidth);
+    const g0 = gridDims(canvas.clientWidth, canvas.clientHeight - GRID_RESERVE);
+    const cs0 = g0.cs;
     for (const h of r.hits.slice(0, 3)) {
-      const cx = h.c * cs0 + cs0 / 2;
-      const cy = h.r * cs0 + cs0 / 2;
+      const cx = h.c * g0.cw + g0.cw / 2;
+      const cy = h.r * g0.ch + g0.ch / 2;
       spawnMinerVisit(fx, cx, cy, h.variant);
       if (fx.shards.length < 80) spawnImpact(fx, cx, cy, h.dmg, state.rows[h.r] ? state.rows[h.r][h.c] : 0, h.filon, false);
     }
@@ -501,7 +503,7 @@ function frameBody(now) {
   images.ore = images.ores[pal] ?? images.ores[0];
 
   drawMine(ctx, w, h, state, images, fx);
-  drawMarkers(ctx, w, state, now);
+  drawMarkers(ctx, gridDims(w, h - GRID_RESERVE), state, now);
   const stage = minerStage(state);
   // Chaque coup de mineur prend la skin de sa variante (base, foreur, prospecteur) au stade courant
   const poseFor = (variant) => ({
@@ -509,7 +511,7 @@ function frameBody(now) {
     // Poses de frappe : seulement pour la variante base (les autres : animation légère)
     ...(variant === 'base' ? images.minerPose[stage] || {} : {}),
   });
-  drawMinerVisits(ctx, fx, cellSize(w), poseFor);
+  drawMinerVisits(ctx, fx, gridDims(w, h - GRID_RESERVE).cs, poseFor);
   drawImpact(ctx, fx);
   drawPicks(ctx, fx, images.pick);
   drawFly(ctx, fx);

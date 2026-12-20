@@ -172,13 +172,13 @@ export function drawImpact(ctx, fx) {
 }
 
 // Marqueurs : filon doré (or, pulsant) et sonar (cyan). Posés sur la case, pas sur les PV.
-export function drawMarkers(ctx, w, state, now) {
-  const cs = Math.floor(w / COLS);
+export function drawMarkers(ctx, g, state, now) {
+  const cs = g.cs;                                   // taille du sprite (plus petit côté)
   const pulse = 0.6 + 0.4 * Math.sin(now / 180);
   const mark = (cell, col, label) => {
     if (!cell) return;
-    const cx = cell.c * cs + cs / 2;
-    const cy = cell.r * cs + cs / 2;
+    const cx = cell.c * g.cw + g.cw / 2;
+    const cy = cell.r * g.ch + g.ch / 2;
     ctx.save();
     ctx.globalAlpha = pulse;
     const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, cs * 0.6);

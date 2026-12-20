@@ -102,3 +102,39 @@ Problème : la liste verticale est trop longue, et les lignes verrouillées « d
 | Option « réduire les animations » | Basse |
 | Icône de l'onglet Collection | Basse |
 | Vérification sur vrai iPhone (pioche, jauge sur petit écran, lisibilité des boutons) | **Haute** |
+| Correctifs boutique et grille (section 6) | **Haute** |
+
+## 6. Correctifs 2026-12-20 : boutique cassée, grille incomplète
+
+Constats sur captures iPhone (19:32) : le contenu de la boutique passe sous les filtres, le bandeau « +10 % critique » est coupé, le bouton fermer est blanc et illisible, il y a 4 onglets au lieu de 3, et la grille s'arrête vers 70 % de la hauteur.
+
+### 6.1 Boutique : structure en 3 zones
+
+| Zone | Comportement | Hauteur |
+|---|---|---|
+| En-tête fixe | Titre, bouton fermer, bandeau d'état | 56 pt |
+| Onglets fixes | 4 onglets : Mineurs · Pioche · Collection · Prestige | 56 pt, cibles ≥ 48 pt |
+| Filtres fixes | Segments Achetables / Tout, tri | 48 pt |
+| Contenu défilant | `overflow-y: auto`, seule zone qui défile | reste de la feuille |
+
+- Le contenu défile **dans** la zone défilante, jamais par-dessus les filtres. Marge basse = safe area + 16 pt.
+- Bandeaux d'état (ex. « +10 % critique ») : texte sur une ligne, retour à la ligne autorisé, jamais coupé.
+- Bouton fermer : fond `#1F2630`, icône `#E6EDF3`, 44 × 44 pt, contraste ≥ 4,5 : 1.
+- Textes longs (Prestige : « gardes tes diamants… ») : bloc de texte avec padding 16 pt, pas de débordement horizontal.
+- **Onglets : 4**, comme dans le code : Mineurs · Pioche · Collection · Prestige. Collection reste dans la boutique. Décision de Greg, 2026-12-20.
+
+### 6.2 Grille : occuper tout l'espace disponible
+
+- La grille remplit la zone entre le HUD (bas) et le bas de l'écran, safe area incluse. Pas de zone vide sous la grille.
+- Taille de case : `min(largeur_dispo / 6, hauteur_dispo / 8)`, écart 3 pt, grille centrée horizontalement.
+- Quand la boutique est fermée, la grille est recalculée à chaque changement de taille d'écran (rotation, barre d'adresse).
+- Le bouton 🛒 reste en bas à droite, flottant, et ne cache aucune case en fin de remplissage : la grille garde 72 pt de marge basse pour lui.
+- Aucune bannière ni texte ne se superpose aux cases.
+
+### 6.3 Ordre de travail
+
+1. Corriger la structure de la feuille boutique (section 6.1).
+2. Corriger le calcul de taille de grille (section 6.2).
+3. Tester sur iPhone : boutique ouverte et fermée, petits écrans (SE), rotation.
+
+Responsable : dev (code). Ce document ne modifie pas le code.

@@ -116,7 +116,11 @@
   .stabs button.on { background-color: #FFE066; color: #1A0F33; text-shadow: none; }
   .sheet { background: url(assets/v5-ui/panel.svg) center / 100% 100% no-repeat; }
   #shop { background: #0006; }
-  .sheet .close { min-width: 48px; min-height: 48px; padding: 0; }
+  .sheet .close { min-width: 44px; min-height: 44px; padding: 0; background-image: none; background-color: #1F2630; color: #E6EDF3; }
+  .sheet { display: flex; flex-direction: column; overflow: hidden; }
+  .shead { flex: 0 0 auto; }
+  .sbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+  .sbody p { overflow-wrap: anywhere; }
   /* Poignée : glisser vers le haut pour agrandir, vers le bas pour réduire ou fermer. Zone tactile 44 px. */
   .grip { width: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; background: #2A1B5E; }
   .grip::before { content: ''; width: 56px; height: 6px; border-radius: 3px; background: var(--outline); }
@@ -188,6 +192,7 @@
     </nav>
     <div id="filterSlot"></div>
     </div>
+    <div class="sbody">
     <div id="mineurs"></div>
     <div id="pioche" hidden></div>
     <div id="collection" hidden></div>
@@ -197,6 +202,7 @@
       <pre id="errLog">Aucune erreur.</pre>
       <button id="errCopy" class="b-secondary">Copier le journal</button>
     </details>
+    </div>
   </div>
 </div>
 
