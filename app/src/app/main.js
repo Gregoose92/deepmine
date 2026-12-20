@@ -307,7 +307,8 @@ function urow(code, i) {
     <article class="card urow ${unlocked ? '' : 'locked'}">
       <img src="${ORE_ICON[u.cur]}" alt="" width="44" height="44">
       <div class="grow">
-        <b>${u.name} · <span class="lvl">${status}</span></b>
+        <b>${u.name}</b>
+        <small class="lvl">${status}</small>
         <small>${previewText(code)}</small>
       </div>
       ${max ? '' : `<button class="chip" data-mode="${code}" aria-label="Quantité">${modeLabel}</button>`}

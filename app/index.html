@@ -74,17 +74,20 @@
   #offline .card { flex-direction: column; text-align: center; max-width: 340px; }
 
   .shop-btn { position: absolute; right: 14px; bottom: 16px; z-index: 4; width: 64px; height: 64px; min-width: 64px; min-height: 64px; padding: 0; border-radius: 32px; font-size: 26px; background: url(assets/v5-ui/btn-shop.svg) center / 100% 100% no-repeat; border: 0; }
-  #shop { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; z-index: 6; display: flex; align-items: flex-end; background: #0006; transition: height .18s ease-out; }
-  #shop.tall { height: 75%; }
+  #shop { position: absolute; left: 0; right: 0; bottom: 0; height: 65%; z-index: 6; display: flex; align-items: flex-end; background: #0006; transition: height .18s ease-out; }
+  #shop.tall { height: 85%; }
   #shop[hidden] { display: none; }
+  #shop:not([hidden]) ~ * #shopBtn, body:has(#shop:not([hidden])) #shopBtn { display: none; }
   .sheet { width: 100%; height: 100%; max-height: 100%; overflow-y: auto; background: linear-gradient(rgba(20,12,46,.6), rgba(20,12,46,.6)), url(assets/v4-etalon/shop-bg.svg) center / cover, #2A1B5E; border: 4px solid var(--outline); border-radius: 22px 22px 0 0; padding: 12px; }
   .sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   .sheet h2 { margin: 0; font-size: 20px; }
   .stabs { display: flex; gap: 6px; margin: 4px 0 10px; }
-  .stabs button { flex: 1; min-height: 48px; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: 100% 100%; border: 0; color: var(--outline); font-weight: 900; }
+  .stabs { gap: 6px; }
   .stabs button[data-stab="mineurs"] { background-image: url(assets/v5-ui/tab-mineurs.svg); }
   .stabs button[data-stab="pioche"] { background-image: url(assets/v5-ui/tab-pioche.svg); }
   .stabs button[data-stab="prestige"] { background-image: url(assets/v5-ui/tab-prestige.svg); }
+  .stabs button[data-stab="collection"]::before { content: '🏆'; font-size: 26px; line-height: 1; }
+  .stabs button { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0; font-size: 0; color: transparent; background-image: none; background-repeat: no-repeat; background-position: center; background-size: 62% 62%; border: 2px solid var(--outline); border-radius: 12px; background-color: #3A2A6E; color: #FFFFFF; text-shadow: 0 1px 0 #0A0614; font-weight: 900; box-shadow: 0 3px 0 var(--outline); }
   .seg { display: flex; gap: 6px; margin: 6px 0 8px; }
   .seg button { flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid var(--outline); background: #3A2A6E; color: #fff; font-weight: 800; }
   .seg button.on { background: #FFE066; color: var(--outline); }
@@ -110,18 +113,28 @@
   .chip { min-width: 44px; min-height: 44px; border-radius: 12px; border: 2px solid var(--outline); background: #3A2A6E; color: #fff; font-weight: 900; }
   .stabs button.dot { position: relative; }
   .stabs button.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #FF3B3B; border: 2px solid #fff; }
-  .stabs button.on { filter: brightness(1.15) drop-shadow(0 0 6px #FFE066); }
+  .stabs button.on { background-color: #FFE066; color: #1A0F33; text-shadow: none; }
   .sheet { background: url(assets/v5-ui/panel.svg) center / 100% 100% no-repeat; }
-  #shop { background: #0008 url(assets/v5-ui/shop-bg.svg) center / cover; }
+  #shop { background: #0006; }
   .sheet .close { min-width: 48px; min-height: 48px; padding: 0; }
   /* Poignée : glisser vers le haut pour agrandir, vers le bas pour réduire ou fermer. Zone tactile 44 px. */
-  .grip { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
+  .grip { width: 100%; min-height: 36px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; background: #2A1B5E; }
   .grip::before { content: ''; width: 56px; height: 6px; border-radius: 3px; background: var(--outline); }
   /* En-tête et onglets restent visibles en défilant la liste. */
   /* En-tête, onglets, filtres : un seul bloc collé en haut de la feuille. */
   .shead { position: sticky; top: 0; z-index: 2; background: #2A1B5E; padding-bottom: 4px; }
+  .shead .grip { position: relative; }
+  .urow b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .urow .lvl { font-size: 13px; }
+  .urow small { display: block; }
+  .urow .buy { min-width: 84px; font-size: 15px; }
+  .urow .chip { margin-left: 2px; }
   .sortnote { display: block; color: #E7DBFF; font-weight: 700; margin: 0 2px 4px; }
-  .sheet h3 { margin: 14px 0 6px; }
+  /* Titres lisibles : texte clair, contour sombre net, pas de motif derrière. */
+  .sheet h2, .sheet h3, .goalsTitle, .tree { color: #FFFFFF; text-shadow: 0 2px 0 #0A0614, 0 0 3px #0A0614; font-weight: 900; }
+  .sheet h2 { font-size: 22px; }
+  .sheet h3, .goalsTitle, .tree { font-size: 20px; margin: 14px 0 6px; }
+  .sheet .help { color: #FFFFFF; text-shadow: 0 1px 0 #0A0614; font-weight: 700; font-size: 15px; }
   .help { margin: 4px 0 8px; color: #E8E1FF; font-size: 14px; font-weight: 600; }
   .card em { font-style: normal; color: #3DE07A; font-weight: 800; }
   .buy { min-width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -164,14 +177,14 @@
 
 <div id="shop" hidden>
   <div class="sheet">
-    <div class="grip" id="shopGrip" role="separator" aria-label="Glisser pour agrandir ou fermer"></div>
     <div class="shead">
+    <div class="grip" id="shopGrip" role="separator" aria-label="Glisser pour agrandir ou fermer"></div>
     <header><h2>Boutique</h2><button id="shopClose" class="close" aria-label="Fermer">✕</button></header>
     <nav class="stabs">
-      <button data-stab="mineurs" class="on">Mineurs</button>
-      <button data-stab="pioche">Pioche</button>
-      <button data-stab="collection">Collection</button>
-      <button data-stab="prestige">Prestige</button>
+      <button data-stab="mineurs" class="on" aria-label="Mineurs" title="Mineurs"></button>
+      <button data-stab="pioche" aria-label="Pioche" title="Pioche"></button>
+      <button data-stab="collection" aria-label="Collection" title="Collection"></button>
+      <button data-stab="prestige" aria-label="Prestige" title="Prestige"></button>
     </nav>
     <div id="filterSlot"></div>
     </div>
