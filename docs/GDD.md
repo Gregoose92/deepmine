@@ -1,67 +1,83 @@
 # Game Design Document : DeepMine
 
+> Mis à jour le 2026-12-20. Le détail des chiffres est dans [HANDOFF §4](HANDOFF.md) ; l'historique des choix dans [DECISIONS](DECISIONS.md).
+
 ## 1. Boucle centrale
 
 ```
-Creuser (tap) ──► Minerai ──► Machines auto (foreuse, convoyeur, fonderie)
-     ▲                                  │
-     │                                  ▼
-Upgrades ◄────── Argent ◄────── Vente / raffinage
-     │
-     ▼
-Nouveau palier de profondeur ──► Prestige (reset contre bonus permanent)
+Taper la grille ──► Minerais (4 types selon le palier) ──► Mineurs automatiques
+      ▲                                                        │
+      │                                                        ▼
+Améliorations ◄──── Achats (chaque amélioration a sa monnaie) ◄┘
+      │
+      ▼
+Descendre (tableau cassé = +5 m) ──► Palier suivant ──► Remontée (diamants + arbre)
 ```
 
 ## 2. Ressources
 
 | Ressource | Source | Usage | Statut |
 |---|---|---|---|
-| Minerai brut | Tap, foreuses | Matière première | MVP |
-| Argent | Vente du minerai | Achats, upgrades | MVP |
-| Minerai raffiné | Fonderie | Upgrades avancées, débloque paliers | Phase 2 |
-| Cristaux de prestige | Reset | Bonus permanents | Phase 3 |
+| Cuivre | Tir de tous les paliers (P0 : 100 %) | Pioche I, mineur, Cadence | En place |
+| Fer | P1 et plus | Pioche II, Mineur II, Formation, Flair | En place |
+| Or | P2 et plus | Pioche III, Mineur III, Spécialisation, Équipe | En place |
+| Cristal | P3 | Filon, Pioche IV, Expérience | En place |
+| Diamants | Remontée | Arbre de surface (permanent) | En place |
+
+Règle : une amélioration se paie toujours dans sa monnaie, pour toujours. Il n'y a plus d'argent, de brut, de convoyeur ni de porteur.
 
 ## 3. Actions du joueur
 
 | Action | Effet |
 |---|---|
-| Tap sur une case | Creuse, donne du minerai brut |
-| Acheter une machine | Ajoute une production automatique |
-| Améliorer une machine | Augmente débit ou rendement |
-| Descendre de palier | Débloque minerais, machines, couleurs de roche |
-| Prestige | Reset de la progression, garde un multiplicateur |
+| Taper une case | Inflige des dégâts (pioche), dépose des minerais, peut trouver un filon ou une pépite |
+| Taper une case ★ | Filon doré : ×5 pendant 60 s |
+| Activer la Ferveur | +50 % de dégâts pendant 30 s, recharge 300 s |
+| Acheter ou améliorer un mineur | Production automatique : 1 dégât/s par mineur |
+| Former un mineur | Spécialisation : foreur ou prospecteur |
+| Remonter en surface | Diamants, reset des mineurs, améliorations et paliers |
 
-## 4. Machines
+## 4. Mineurs
 
-| Machine | Rôle | Phase |
-|---|---|---|
-| Foreuse | Produit du minerai brut sans intervention | 1 (prototype : une seule) |
-| Convoyeur | Relie foreuse et vente, augmente le débit | 2 |
-| Fonderie | Transforme le brut en raffiné | 2 |
-| Vente automatique | Convertit le minerai en argent | 2 |
-
-Chaque machine a : coût de base, coût croissant (×1,15 par achat, à valider), production par seconde, niveau d'upgrade.
+| Élément | Règle |
+|---|---|
+| Achat | 100 cuivre, ×1,25 par achat |
+| Amélioration | E1 Cadence (cuivre), E2 Flair (fer), E3 Équipe (or), E4 Expérience (cristal) |
+| Formation | Mineur niveau 5 + B3 + palier P2 |
+| Spécialisations | Foreur : ×1,5 de dégâts/s. Prospecteur : ×0,8 de dégâts/s, chance de filon doublée pour sa part |
+| Hors-ligne | Les mineurs continuent, 8 h au maximum (12 h avec le nœud 6) |
 
 ## 5. Paliers de profondeur
 
-| Palier | Profondeur (m) | Déblocage |
-|---|---|---|
-| P0 | 0 à 50 | Minerai de cuivre, foreuse |
-| P1 | 50 à 200 | Fer, convoyeur |
-| P2 | 200 à 500 | Fonderie, or |
-| P3 | 500 et plus | Cristaux, prestige |
+Profondeur = tableaux cassés × 5 m. Un tableau de 48 cases (6 × 8) cassé fait descendre d'un niveau.
 
-Valeurs indicatives, à équilibrer en phase 2.
+| Palier | Profondeur | Minerais | Déblocage |
+|---|---|---|---|
+| P0 | 0 à 50 m | Cuivre | Départ |
+| P1 | 50 à 200 m | Cuivre, fer | Fer, Pioche II, Mineur II, Formation |
+| P2 | 200 à 500 m | Cuivre, fer, or | Or, Pioche III, Mineur III, Spécialisations |
+| P3 | 500 m + | Les 4 minerais | Cristal, Pioche IV, Filon, Expérience |
 
-## 6. Prestige
+## 6. Remontée (prestige)
 
-- Déclenché volontairement par le joueur.
-- Reset : minerai, argent, machines et paliers.
-- Gain : cristaux calculés selon la profondeur atteinte (ex. racine de la profondeur).
-- Bonus : multiplicateur permanent sur la production, par cristal.
+- Volontaire. Seuil : 520 m.
+- Diamants = plancher(√(profondeur max / 50)), +10 % par diamant (bonus), nœuds 3 et 12 ensuite.
+- Garde : diamants, arbre, objectifs, profondeur max.
+- Remet à zéro : minerais, mineurs, améliorations, tableau, profondeur.
+- L'arbre (12 nœuds) est décrit dans [HANDOFF §4](HANDOFF.md).
 
-## 7. Décisions de design ouvertes
+## 7. Objectifs
 
-- [ ] Courbe de coût exacte (×1,15 ou autre).
-- [ ] Le hors-ligne se cumule-t-il avec les boosts temporaires ?
-- [ ] Nombre de minerais par palier.
+| Objectif | Récompense |
+|---|---|
+| Miner 100 minerais | 60 s de production |
+| Avoir 10 mineurs | 60 s de production |
+| Atteindre P1 (50 m) | 60 s de production |
+
+## 8. Questions ouvertes
+
+- [ ] Valeurs de Ferveur et de régénération.
+- [ ] Sonar : branché ou non (nœud 11).
+- [ ] Fonderie, raffiné et collection : abandonnés ou reportés en phase 3.
+- [ ] Second niveau de prestige.
+- [ ] Filons et hors-ligne : le hors-ligne exclut les filons (choix actuel).

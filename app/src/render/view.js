@@ -28,14 +28,15 @@ export function drawMine(ctx, w, h, state, images, fx) {
     const y = r * cell + slide;
     if (y + cell < 0 || y > h) continue;
     const absRow = state.rowsCleared + r;
-    const img = images.rock[palierIndex(depthM(state))];
+    const variants = images.rock[palierIndex(depthM(state))] || [];
     const maxHp = layerHp(state.rowsCleared);
     for (let c = 0; c < COLS; c++) {
       const hp = state.rows[r][c];
       // Chaque case est décalée, tournée et étirée un peu.
       const seed1 = hash01(absRow, c);
       const seed2 = hash01(c, absRow + 7);
-      const cx = c * cell + cell / 2 + (seed2 - 0.5) * cell * 0.18;
+      const jolt = fx.jolt && fx.jolt.r === r && fx.jolt.c === c ? Math.sin(fx.jolt.t * 90) * 3.5 * (1 - fx.jolt.t / 0.12) : 0; // tressaillement au tap
+      const cx = c * cell + cell / 2 + (seed2 - 0.5) * cell * 0.18 + jolt;
       const cy = y + cell / 2 + (seed1 - 0.5) * cell * 0.18;
       const sc = 0.95 + seed1 * 0.16;
       const rot = (seed2 - 0.5) * 0.7;
@@ -62,6 +63,7 @@ export function drawMine(ctx, w, h, state, images, fx) {
       ctx.translate(cx, cy);
       ctx.rotate(rot);
       ctx.scale(sc, sc);
+      const img = variants[Math.floor(hash01(absRow * 3 + c, 17) * 3)] || null;
       if (img) ctx.drawImage(img, -cell / 2, -cell / 2, cell, cell);
       else {
         ctx.fillStyle = THEME.dirtDark;

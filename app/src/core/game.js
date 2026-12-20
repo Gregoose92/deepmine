@@ -125,6 +125,11 @@ export function createState(seed = SEED0, carry = {}) {
     goldenLeft: 0,         // secondes restantes de filon doré (×5)
     fervent: 0,            // secondes restantes de Ferveur (+50 % dégâts)
     ferveurCd: 0,          // secondes avant la prochaine Ferveur
+    museum: [0, 0, 0, 0],  // fossiles par palier (max 3) : permanent
+    gems: [0, 0, 0, 0],    // gemmes par palier (max 0/2/3/3) : permanent
+    relics: { tap: 0, miner: 0, filon: 0 }, // reliques de la partie : remises au prestige
+    relicDone: false,      // récompense des 6 reliques, une seule fois
+    veineLeft: 0,          // secondes restantes de veine dorée (×2)
     ...carry,
   });
   if (state.surface[4]) state.wallet.cuivre += 500;
@@ -164,19 +169,20 @@ export function oreShares(state) {
 // Multiplicateur de gain : diamants (+10 % chacun), nœud 3, nœud 12.
 export function multiplier(state) {
   const surf = surfaceOwned(state, 3) ? 1.1 : 1;
-  return (1 + M.crystalBonus * state.crystals) * surf * coreBonus(state);
+  const veine = state.veineLeft > 0 ? 2 : 1;
+  return (1 + M.crystalBonus * state.crystals) * surf * coreBonus(state) * veine;
 }
 
 // Dépose un gain en minerais, réparti selon la table (valeur espérée, déterministe).
 export function deposit(state, amount) {
   const shares = oreShares(state);
-  ORES.forEach((ore, i) => { state.wallet[ore] += amount * shares[i]; });
+  ORES.forEach((ore, i) => { state.wallet[ore] += amount * shares[i] * (1 + collectionBonus(state, i)); });
   state.totalMined += amount;
 }
 
 export function filonChance(state) {
   const bonus = surfaceOwned(state, 2) ? 0.05 : 0;
-  return Math.min(0.5, 0.02 + 0.01 * state.up.D1 + bonus);
+  return Math.min(0.5, 0.02 + 0.01 * state.up.D1 + bonus + 0.01 * state.relics.filon);
 }
 
 export function fervor(state) {
@@ -192,13 +198,13 @@ export function minerFilonChance(state) {
 
 export function tapPower(state) {
   const base = 1 + state.up.A1 + 5 * state.up.B1 + 25 * state.up.C1 + 100 * state.up.D2;
-  return Math.max(1, Math.round(base * (surfaceOwned(state, 1) ? 1.1 : 1) * coreBonus(state) * fervor(state)));
+  return Math.max(1, Math.round(base * (surfaceOwned(state, 1) ? 1.1 : 1) * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.tap)));
 }
 
 // Creuse (r, c). Chaque point de dégât dépose des minerais. Pépite à la destruction.
 export function dig(state, r, c, power, { tap = false, luckBoost = 1 } = {}) {
   const row = state.rows[r];
-  if (!row || row[c] <= 0) return { hit: 0, gain: 0, filon: false, rowDone: false, pepite: 0 };
+  if (!row || row[c] <= 0) return { hit: 0, gain: 0, filon: false, rowDone: false, pepite: 0, treasure: null };
   const hit = Math.min(power, row[c]);
   row[c] -= hit;
   if (state.idleRows) state.idleRows[r][c] = 0;
@@ -227,13 +233,20 @@ export function dig(state, r, c, power, { tap = false, luckBoost = 1 } = {}) {
     gain += pepite;
   }
   deposit(state, gain);
+  // Trésor : tiré une fois par caillou détruit, après la pépite.
+  let treasure = null;
+  if (row[c] <= 0) {
+    const pal = palierOf(depthM(state));
+    const kind = rollTreasure(state, pal);
+    if (kind) treasure = applyTreasure(state, kind, pal);
+  }
   let rowDone = false;
   if (state.rows.every((rw) => rw.every((hp) => hp <= 0))) {
     state.rowsCleared += 1;
     rebuildRows(state);
     rowDone = true;
   }
-  return { hit, gain, filon, rowDone, pepite };
+  return { hit, gain, filon, rowDone, pepite, treasure };
 }
 
 export function aliveCells(state) {
@@ -253,7 +266,7 @@ export function minerDps(state) {
   const weight = untrainedMiners(state) + t.foreur * M.spec.weights.foreur + t.prospecteur * M.spec.weights.prospecteur;
   const cadence = 1 + 0.05 * state.up.E1;
   const team = (1 + 0.05 * state.up.E3) * (1 + 0.15 * state.up.E4);
-  return weight * perMiner * surf * cadence * team * coreBonus(state) * fervor(state);
+  return weight * perMiner * surf * cadence * team * coreBonus(state) * fervor(state) * (1 + 0.01 * state.relics.miner);
 }
 
 export function upgradeCost(state, code) {
@@ -355,6 +368,75 @@ function regen(state) {
   }
 }
 
+// ---- Trésors sous les cailloux (DECISIONS : « Trésors sous les cailloux ») ----
+// Tirage par caillou détruit, selon le palier. Le reste (« rien ») complète chaque ligne à 100 %.
+export const TREASURE_TABLE = [
+  { fossile: 0.04, bourse: 0.01 },
+  { fossile: 0.03, gemme: 0.02, geode: 0.01, bourse: 0.02, coffre: 0.01, rune: 0.01 },
+  { fossile: 0.03, gemme: 0.02, geode: 0.02, bourse: 0.02, coffre: 0.02, 'pepite-geante': 0.005, rune: 0.02, relique: 0.015 },
+  { fossile: 0.02, gemme: 0.02, geode: 0.02, bourse: 0.02, coffre: 0.02, 'pepite-geante': 0.005, rune: 0.02, relique: 0.035 },
+];
+export const TREASURE_ORDER = ['fossile', 'gemme', 'geode', 'bourse', 'coffre', 'pepite-geante', 'rune', 'relique'];
+export const GEM_SLOTS = [0, 2, 3, 3];
+export const MUSEUM_SLOTS = 3;
+export const RELIC_MAX = 6;
+export const RUNE_S = 30;
+export const RELIC_KINDS = ['tap', 'miner', 'filon'];
+export const RELIC_LABEL = { tap: 'dégâts du tap', miner: 'dégâts des mineurs', filon: 'chance de filon' };
+
+export function rollTreasure(state, pal) {
+  const t = TREASURE_TABLE[pal];
+  let x = nextRandom(state);
+  for (const k of TREASURE_ORDER) {
+    const p = t[k] || 0;
+    if (x < p) return k;
+    x -= p;
+  }
+  return null;
+}
+
+// Effet immédiat d'un trésor. Doublons de fossile ou gemme : 50 minerais du palier ; relique au-delà de 6 : 100.
+export function applyTreasure(state, kind, pal) {
+  const ore = ORES[pal];
+  const pv = layerHp(state.rowsCleared);
+  const ev = { kind, pal, dup: false, text: '' };
+  if (kind === 'fossile') {
+    if (state.museum[pal] < MUSEUM_SLOTS) { state.museum[pal] += 1; ev.text = 'Fossile !'; }
+    else { state.wallet[ore] += 50; ev.dup = true; ev.text = 'Fossile en double'; }
+  } else if (kind === 'gemme') {
+    if (state.gems[pal] < GEM_SLOTS[pal]) { state.gems[pal] += 1; ev.text = 'Gemme !'; }
+    else { state.wallet[ore] += 50; ev.dup = true; ev.text = 'Gemme en double'; }
+  } else if (kind === 'geode') {
+    state.wallet[ore] += 100; ev.text = 'Géode : +100';
+  } else if (kind === 'bourse') {
+    state.wallet[ore] += 0.5 * pv; ev.text = 'Bourse !';
+  } else if (kind === 'coffre') {
+    deposit(state, 2 * pv); ev.text = 'Coffre !';
+  } else if (kind === 'pepite-geante') {
+    deposit(state, 5 * pv); ev.text = 'Pépite géante !';
+  } else if (kind === 'rune') {
+    state.veineLeft = RUNE_S; ev.text = 'Rune : ×2 !';
+  } else if (kind === 'relique') {
+    const total = RELIC_KINDS.reduce((a, k) => a + state.relics[k], 0);
+    if (total >= RELIC_MAX) { state.wallet[ore] += 100; ev.dup = true; ev.text = 'Relique en double'; }
+    else {
+      // Choix automatique : la catégorie la moins fournie (à confirmer par le game designer).
+      const k = RELIC_KINDS.reduce((best, x) => (state.relics[x] < state.relics[best] ? x : best), RELIC_KINDS[0]);
+      state.relics[k] += 1;
+      ev.text = `Relique : ${RELIC_LABEL[k]}`;
+      if (total + 1 === RELIC_MAX && !state.relicDone) { state.relicDone = true; state.crystals += 3; ev.text += ' · 3 diamants !'; }
+    }
+  }
+  return ev;
+}
+
+// Bonus de collection pour un minerai (index i) : musée complet +5 %, gemmes +1 % par gemme (max 8 %), plafond +20 %.
+export function collectionBonus(state, i) {
+  const museum = state.museum[i] >= MUSEUM_SLOTS ? 0.05 : 0;
+  const gems = Math.min(8, state.gems.reduce((a, b) => a + b, 0)) * 0.01;
+  return Math.min(0.2, museum + gems);
+}
+
 export function tick(state) {
   state.tick += 1;
   let rowsDone = 0;
@@ -363,9 +445,11 @@ export function tick(state) {
   state.goldenLeft = Math.max(0, state.goldenLeft - dt);
   state.fervent = Math.max(0, state.fervent - dt);
   state.ferveurCd = Math.max(0, state.ferveurCd - dt);
+  state.veineLeft = Math.max(0, state.veineLeft - dt);
   regen(state);
   state.minerAcc += minerDps(state) * TICK_SEC;
   const hits = [];
+  const treasures = [];
   while (state.minerAcc >= 1 - 1e-9) {
     state.minerAcc -= 1;
     const alive = aliveCells(state);
@@ -375,10 +459,11 @@ export function tick(state) {
     hits.push({ r: p.r, c: p.c, dmg: r.hit, filon: r.filon });
     if (r.rowDone) rowsDone += 1;
     if (r.pepite) pepites.push(r.pepite);
+    if (r.treasure) treasures.push(r.treasure);
   }
   state.maxDepth = Math.max(state.maxDepth, depthM(state));
   const goals = checkGoals(state);
-  return { rowsDone, goals, pepites, hits };
+  return { rowsDone, goals, pepites, hits, treasures };
 }
 
 export function applyAction(state, action) {
@@ -417,6 +502,9 @@ export function prestige(state) {
     goals: state.goals,
     surface: state.surface,
     lastSeen: state.lastSeen,
+    museum: state.museum,
+    gems: state.gems,
+    relicDone: state.relicDone,
   });
   return { state: next, gain: p.gain };
 }
