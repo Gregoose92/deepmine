@@ -5,7 +5,15 @@ import { loadState, saveState } from '../save/save.js';
 import { ASSETS } from '../render/theme.js';
 import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus, SUCCESS, activateSurch, activateRuee } from '../core/game.js';
 import { drawMine, cellAt, cellSize, pointToCell } from '../render/view.js';
-import { tapsDue } from './hold.js';
+// Répétition « maintenir » : même logique que src/app/hold.js (testée là-bas).
+// Inlinée ici : un fichier de module manquant sur le dépôt bloquait tout le jeu au démarrage.
+function tapsDue(lastMs, nowMs, intervalMs, cap = 5) {
+  const elapsed = nowMs - lastMs;
+  if (!(elapsed >= intervalMs)) return { count: 0, last: lastMs };
+  const raw = Math.floor(elapsed / intervalMs);
+  if (raw > cap) return { count: cap, last: nowMs };
+  return { count: raw, last: lastMs + raw * intervalMs };
+}
 import { drawGauge, drawFloaters, spawnImpact, stepImpact, drawImpact, drawPicks, spawnPick, stepFly, drawFly, drawMarkers, spawnMinerVisit, stepVisits, drawMinerVisits } from '../render/hud-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -579,6 +587,7 @@ async function start() {
       $('offline').hidden = false;
     }
   }
+  window.__deepmineStarted = true;   // la garde de index.html ne signale rien si le jeu tourne
   requestAnimationFrame((t) => {
     last = t;
     requestAnimationFrame(frame);

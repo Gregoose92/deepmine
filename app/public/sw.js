@@ -1,6 +1,6 @@
 // Service worker DeepMine (audit S9). Cache versionné : changer VERSION à chaque publication
 // pour que les téléphones prennent la nouvelle version. La sauvegarde (localStorage) n'est jamais touchée.
-const VERSION = 'deepmine-shell-2026-12-20-e';
+const VERSION = 'deepmine-shell-2026-12-20-f';
 const SHELL = [
   './',
   './index.html',
