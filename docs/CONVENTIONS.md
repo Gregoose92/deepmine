@@ -46,7 +46,7 @@
 | Branche principale | `main`, protégée |
 | Branches | `feat/…`, `fix/…`, `docs/…` |
 | Commits | Messages courts, impératif, en anglais |
-| Pull request | Créée uniquement sur demande explicite |
+| Pull request | Toute publication passe par une PR sur `main` du dépôt (la fusion déclenche le déploiement Pages) |
 | Revue | Liste de contrôle : tests verts, `saveVersion` à jour, cibles 44 px |
 
 ## 7. Méthode de travail
@@ -57,3 +57,14 @@
 3. Explication : ce qui a été fait et pourquoi
 4. Mise à jour de ROADMAP.md
 ```
+
+## 8. Règles propres au projet (2026-12-20)
+
+| Règle | Détail |
+|---|---|
+| Code en JavaScript | Modules ES, pas de TypeScript pour l'instant |
+| Économie | Toute modif : mettre à jour `docs/BALANCE.md` et remesurer avec `node app/tests/sim-fast.mjs` (cible P1 ≈ 30 min, remontée ≈ 2 h) |
+| Sauvegarde | Nouveau champ ou format : `SAVE_VERSION` + migration + test dans `tests/save.test.js` |
+| Assets | Ne jamais supprimer un asset : on archive. Nouveau rendu dans un nouveau dossier (`v5-…`), repli sur l'ancien si l'image manque |
+| Rôles | Un fil par métier (dev, game designer, DA, UI, publication) ; chacun reste dans son périmètre |
+| Docs | Le code fait foi. Après chaque version : mettre à jour HANDOFF, BALANCE et DECISIONS |

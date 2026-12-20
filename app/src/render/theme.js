@@ -25,9 +25,15 @@ export const ASSETS = {
   // Jeu d'assets v4 (étalon validé par Greg, 2026-12-19)
   // 3 variantes par palier (DA) ; la variante se choisit par hash de la case.
   rock: [0, 1, 2, 3].map((p) => ['a', 'b', 'c'].map((v) => `assets/v4-etalon/pebble-p${p}-${v}.svg`)),
+  // Variante a : PNG Gemini v5 (repli sur le SVG v4 si absent). Variantes b et c : SVG v4 en attendant.
+  rockPngA: [0, 1, 2, 3].map((p) => `assets/v5-gemini/pebble-p${p}-a.png`),
   ore: { copper: 'assets/v4-etalon/ore-copper.svg' },
   drill: 'assets/v4-etalon/machine-drill.svg',
   miner: 'assets/v4-etalon/miner.svg',
+  // Habillage de la jauge de profondeur : mettre le PNG ici quand il existe (null = jauge simple).
+  gaugeFrame: 'assets/v5-ui/gauge-frame.png',
+  // Pièces de la jauge (DA) : remplissage, curseur, panneau de jalon, couronne de record
+  gaugeArt: { fill: 'assets/v5-ui/gauge-fill.png', cursor: 'assets/v5-ui/gauge-cursor.png', milestone: 'assets/v5-ui/gauge-milestone.png', record: 'assets/v5-ui/gauge-record.png' },
   // Skins par stade (GDD §9) : clé miner_<variante>_<stade>, PNG v5 ; repli sur miner.svg
   minerSkin: [0, 1, 2, 3, 4].map((s) => `assets/v5-gemini/miner_base_${s}.png`),
   // Skins par variante et stade : clé miner_<variante>_<stade>

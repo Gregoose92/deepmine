@@ -6,14 +6,21 @@ const PALIER_COL = ['#FF8A3D', '#4FC3FF', '#FFD93D', '#D68CFF']; // couleur du m
 const OUTLINE = '#140C2E';
 
 // Jauge verticale à droite : une section par palier, remplie selon la profondeur.
-export function drawGauge(ctx, w, h, depth, bottomReserved = 90) {
-  const x = w - 26;
+// Jauge de profondeur : sa propre colonne à droite (GAUGE_W), jamais sur la grille.
+// frame : image optionnelle d'habillage (ASSETS.gaugeFrame), dessinée derrière la jauge.
+export function drawGauge(ctx, w, h, depth, bottomReserved = 90, frame = null, best = 0, art = null) {
+  const x = w - 22;
+  if (frame) ctx.drawImage(frame, w - 30, 56, 30, h - bottomReserved - 56 + 10);
   const top = 64;
   const bottom = h - bottomReserved;
   const H = bottom - top;
   const seg = H / 4;
   const bounds = [...PALIER_M, Infinity];
-
+  const yOf = (i, m) => {
+    const start = bounds[i];
+    const span = bounds[i + 1] === Infinity ? 500 : bounds[i + 1] - start;
+    return bottom - (i + 1) * seg + seg * (1 - Math.max(0, Math.min(1, (m - start) / span)));
+  };
   ctx.save();
   ctx.lineWidth = 3;
   ctx.strokeStyle = OUTLINE;
@@ -25,21 +32,45 @@ export function drawGauge(ctx, w, h, depth, bottomReserved = 90) {
     const frac = Math.max(0, Math.min(1, (depth - start) / span));
     ctx.fillStyle = 'rgba(20,12,46,.7)';
     ctx.fillRect(x, y0, 14, seg);
-    ctx.fillStyle = PALIER_COL[i];
-    ctx.fillRect(x, y0 + seg * (1 - frac), 14, seg * frac);
+    if (art && art.fill && frac > 0) {
+      // remplissage : bande de couches du DA, découpée à la profondeur courante
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y0 + seg * (1 - frac), 14, seg * frac);
+      ctx.clip();
+      ctx.drawImage(art.fill, x, y0, 14, seg);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = PALIER_COL[i];
+      ctx.fillRect(x, y0 + seg * (1 - frac), 14, seg * frac);
+    }
     ctx.strokeRect(x, y0, 14, seg);
+    // ticks à chaque jalon de 50 m ; le jalon de 100 m a son panneau
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 11px system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`P${i}`, x - 6, y0 + seg / 2);
+    for (let m = start + 50; m < start + span; m += 50) {
+      const y = yOf(i, m);
+      if (m % 100 === 0 && art && art.milestone) ctx.drawImage(art.milestone, x - 17, y - 8, 16, 16);
+      else ctx.fillRect(x - 3, y - 1, 3, 2);
+    }
   }
-  // curseur de profondeur
-  const label = `${depth} m`;
-  ctx.font = '800 13px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillStyle = OUTLINE;
-  ctx.fillText(label, x + 12, top - 12);
+  // record : marqueur à la meilleure profondeur
+  if (best > 0) {
+    for (let i = 0; i < 4; i++) {
+      if (best >= bounds[i] && best < bounds[i + 1]) {
+        const y = yOf(i, best);
+        if (art && art.record) ctx.drawImage(art.record, x - 4, y - 14, 22, 14);
+        else { ctx.fillStyle = '#FFE066'; ctx.fillRect(x - 6, y - 1, 6, 2); }
+        break;
+      }
+    }
+  }
+  // position actuelle
+  for (let i = 0; i < 4; i++) {
+    if (depth >= bounds[i] && depth < bounds[i + 1]) {
+      if (art && art.cursor) ctx.drawImage(art.cursor, x - 6, yOf(i, depth) - 11, 24, 22);
+      break;
+    }
+  }
   ctx.restore();
 }
 

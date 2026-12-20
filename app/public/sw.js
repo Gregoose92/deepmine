@@ -1,0 +1,32 @@
+// Service worker DeepMine (audit S9). Cache versionné : changer VERSION à chaque publication
+// pour que les téléphones prennent la nouvelle version. La sauvegarde (localStorage) n'est jamais touchée.
+const VERSION = 'deepmine-shell-2026-12-20-c';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './assets/v4-etalon/icon.svg'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Cache d'abord (hors-ligne), puis réseau ; ce qui est lu est ajouté au cache de la version courante.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(
+    caches.match(e.request).then((hit) => hit || fetch(e.request).then((resp) => {
+      if (resp.ok) {
+        const copy = resp.clone();
+        caches.open(VERSION).then((c) => c.put(e.request, copy));
+      }
+      return resp;
+    })),
+  );
+});
