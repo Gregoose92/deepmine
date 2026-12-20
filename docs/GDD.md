@@ -81,3 +81,12 @@ Profondeur = tableaux cassés × 5 m. Un tableau de 48 cases (6 × 8) cassé fai
 - [ ] Fonderie, raffiné et collection : abandonnés ou reportés en phase 3.
 - [ ] Second niveau de prestige.
 - [ ] Filons et hors-ligne : le hors-ligne exclut les filons (choix actuel).
+
+## 9. Skins des mineurs
+
+Les mineurs changent d'apparence avec leur équipement, comme la pioche (pickaxe-1 à 4).
+
+- **Score d'équipement mineur** = somme des niveaux de toutes les améliorations de mineurs (A2, B2, C2, M1 à M4, X4, X5, E1 à E4). Une somme, pour que les seuils 25, 50 et 100 restent atteignables (Mineur I est plafonné à 10).
+- **Stades** : 0 (moins de 10), 1 (10 à 24), 2 (25 à 49), 3 (50 à 99), 4 (100 et plus). Mêmes seuils que les milestones.
+- **Variantes** : base, Foreur, Prospecteur. Total : 15 skins (5 stades × 3 variantes).
+- **Code** : clé `miner_${variante}_${stade}`, dérivée à l'exécution. Aucune donnée nouvelle, aucune migration. Le changement de skin est immédiat.

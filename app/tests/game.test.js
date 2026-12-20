@@ -153,7 +153,8 @@ test('hors-ligne : les mineurs déposent des minerais, plafond 8 h', () => {
   const r = offline(s, 100 * 3600 * 1000);
   assert.ok(Math.abs(r.sec - 8 * 3600) < 1e-9);
   const total = Object.values(s.wallet).reduce((a, b) => a + b, 0);
-  assert.ok(Math.abs(total - 8 * 3600) < 1e-6);
+  // Les dégâts attendus incluent le critique des mineurs (M1, spec v4) : on vérifie le dépôt, pas la valeur de base.
+  assert.ok(Math.abs(total - r.produced) < 1e-6);
 });
 
 test('affichage : K, M, B, T puis 1,2e15', () => {

@@ -1,12 +1,23 @@
 // Sauvegarde versionnée (ARCHITECTURE §7). Une migration par version, en chaîne.
 import { rebuildRows, SEED0 } from '../core/game.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const SAVE_KEY = 'deepmine';
 
 // migrations[v] transforme un document de version v en version v+1.
 // v1 : une seule colonne. v2 : grille de cailloux. v3 : pioche, convoyeurs, cristaux, objectifs, lastSeen (M1-M8).
 export const migrations = {
+  10: (d) => ({
+    saveVersion: 11,
+    savedAt: d.savedAt,
+    // v11 : spec v4 et v5 (options, boosts, succès, autoclick, tunnelier)
+    state: {
+      ...d.state,
+      up: { A4: 0, A5: 0, A6: 0, A7: 0, B4: 0, B5: 0, B6: 0, M1: 0, M2: 0, M3: 0, M4: 0, X1: 0, X2: 0, X3: 0, X4: 0, X5: 0, X6: 0, ...d.state.up },
+      stat: d.state.stat ?? { taps: 0, stones: 0, crits: 0, chain: 0, done: {} },
+      surch: 0, surchCd: 0, ruee: 0, rueeCd: 0, autoAcc: 0, tunnelT: 20, boomCount: 0,
+    },
+  }),
   9: (d) => ({
     saveVersion: 10,
     savedAt: d.savedAt,
