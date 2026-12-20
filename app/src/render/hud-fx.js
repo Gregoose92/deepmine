@@ -32,13 +32,14 @@ export function drawGauge(ctx, w, h, depth, bottomReserved = 90, frame = null, b
     const frac = Math.max(0, Math.min(1, (depth - start) / span));
     ctx.fillStyle = 'rgba(20,12,46,.7)';
     ctx.fillRect(x, y0, 14, seg);
-    if (art && art.fill && frac > 0) {
+    if (frac > 0) {
       // remplissage : bande de couches du DA, découpée à la profondeur courante
       ctx.save();
       ctx.beginPath();
       ctx.rect(x, y0 + seg * (1 - frac), 14, seg * frac);
       ctx.clip();
-      ctx.drawImage(art.fill, x, y0, 14, seg);
+      if (art && art.fill) ctx.drawImage(art.fill, x, y0, 14, seg);
+      else { ctx.fillStyle = '#FFD23F'; ctx.fillRect(x, y0, 14, seg); }   // repli : aplat si le PNG manque
       ctx.restore();
     } else {
       ctx.fillStyle = PALIER_COL[i];
@@ -68,6 +69,11 @@ export function drawGauge(ctx, w, h, depth, bottomReserved = 90, frame = null, b
   for (let i = 0; i < 4; i++) {
     if (depth >= bounds[i] && depth < bounds[i + 1]) {
       if (art && art.cursor) ctx.drawImage(art.cursor, x - 6, yOf(i, depth) - 11, 24, 22);
+      else {
+        const cy = yOf(i, depth);                                       // repli : petit triangle
+        ctx.fillStyle = '#FFE066';
+        ctx.beginPath(); ctx.moveTo(x - 6, cy - 6); ctx.lineTo(x + 10, cy); ctx.lineTo(x - 6, cy + 6); ctx.closePath(); ctx.fill();
+      }
       break;
     }
   }
@@ -220,7 +226,9 @@ export function drawMinerVisits(ctx, fx, cs, poseFor) {
     if (tt < 0) continue;
     const k = tt / VISIT_S;                        // 0 → 1
     if (k > 1) continue;
-    const s = cs * 0.7;
+    // Mineur ×1,7 (était 0,7 cs) ; le bas du sprite reste à la même hauteur (pieds ancrés).
+    const s = cs * 1.2;
+    const lift = -(s - cs * 0.7) / 2;
     const img = pose?.rest;
     const alpha = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3);
     ctx.save();
@@ -233,7 +241,7 @@ export function drawMinerVisits(ctx, fx, cs, poseFor) {
       else if (tt >= 0.14 && tt < 0.22) { frame = pose.hit; lunge = cs * 0.06; rot = 0.12 * v.side; }
       ctx.translate(v.x + slide, v.y + lunge);
       ctx.rotate(rot);
-      if (frame) ctx.drawImage(frame, -s / 2, -s / 2, s, s);
+      if (frame) ctx.drawImage(frame, -s / 2, -s / 2 + lift, s, s);
     } else {
       // animation légère (stades sans pose) : arrive, frappe, repart
       const ease = Math.sin(k * Math.PI);
@@ -241,7 +249,7 @@ export function drawMinerVisits(ctx, fx, cs, poseFor) {
       const swing = Math.sin(k * Math.PI * 2) * 0.5;
       ctx.translate(v.x + ox, v.y);
       ctx.rotate(swing * v.side * 0.4);
-      if (img) ctx.drawImage(img, -s / 2, -s / 2, s, s);
+      if (img) ctx.drawImage(img, -s / 2, -s / 2 + lift, s, s);
     }
     ctx.restore();
   }
@@ -265,6 +273,7 @@ export function drawPicks(ctx, fx, imgs) {
     else if (u < 0.6) ang = 0.15 * ((u - 0.4) / 0.2);    // frappe : tête sur la case
     else ang = 0.15 - 0.4 * ((u - 0.6) / 0.4);           // rebond : retour léger
     const img = imgs[Math.min(imgs.length - 1, Math.max(0, k.lvl))];
+    if (!img) continue;                                   // pas de pioche chargée : pas de dessin
     const S = k.size;
     ctx.save();
     ctx.globalAlpha = 1 - Math.max(0, (u - 0.85) / 0.15);

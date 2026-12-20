@@ -1,5 +1,5 @@
 // Sauvegarde versionnée (ARCHITECTURE §7). Une migration par version, en chaîne.
-import { rebuildRows, SEED0 } from '../core/game.js';
+import { rebuildRows, ensureBoard, SEED0 } from '../core/game.js';
 
 export const SAVE_VERSION = 13;
 export const SAVE_KEY = 'deepmine';
@@ -166,6 +166,7 @@ export function deserialize(text) {
   if (!doc || typeof doc.saveVersion !== 'number') throw new Error('saveVersion absent');
   assertValid(doc.state, 'state');                    // refuse null/NaN avant migration
   const state = migrate(doc).state;
+  ensureBoard(state);                                 // grille vide ou abîmée : régénérée
   assertValid(state, 'state');                        // et après migration
   return state;
 }

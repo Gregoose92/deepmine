@@ -1,15 +1,11 @@
 // APP : boucle à pas fixe, file d'actions, saisie, boutique, sauvegarde, hors-ligne.
-import {
-  TICK_SEC, applyAction, tick, createState, depthM, GOALS, prestige, prestigePreview, offline,
-  filonChance, tapPower, minerDps, minerCost, upgradeCost, palierUnlocked, UPGRADES, SURFACE,
-  ALL_UPGRADES, minerStage, layerInfo, EVENTS, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR,
-  MINER_UPGRADES, minerFilonChance,
-} from '../core/game.js';
+import { TICK_SEC, applyAction, tick, createState, depthM, GOALS, prestige, prestigePreview, offline, filonChance, tapPower, minerDps, minerCost, upgradeCost, palierUnlocked, UPGRADES, SURFACE, ALL_UPGRADES, minerStage, layerInfo, EVENTS, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR, MINER_UPGRADES, minerFilonChance, upgradePlan, rebuildRows } from '../core/game.js';
 import { fmt } from '../core/bignum.js';
 import { loadState, saveState } from '../save/save.js';
 import { ASSETS } from '../render/theme.js';
 import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus, SUCCESS, activateSurch, activateRuee } from '../core/game.js';
-import { drawMine, cellAt, cellSize } from '../render/view.js';
+import { drawMine, cellAt, cellSize, pointToCell } from '../render/view.js';
+import { tapsDue } from './hold.js';
 import { drawGauge, drawFloaters, spawnImpact, stepImpact, drawImpact, drawPicks, spawnPick, stepFly, drawFly, drawMarkers, spawnMinerVisit, stepVisits, drawMinerVisits } from '../render/hud-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,11 +22,28 @@ const ORE_ICON = {
 const ORE_COLOR = { cuivre: '#FF8A3D', fer: '#4FC3FF', or: '#FFD93D', cristal: '#D68CFF' };
 const ORE_LABEL = { cuivre: 'cuivre', fer: 'fer', or: 'or', cristal: 'cristal' };
 
+// ---- journal d'erreurs (visible dans Réglages, sans console sur iPhone) ----
+const ERR_KEY = 'deepmine.errors';
+const errLog = (() => {
+  try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch { return []; }
+})();
+function logError(where, err) {
+  const msg = (err && (err.stack || err.message)) || String(err);
+  errLog.push({ t: new Date().toISOString().slice(11, 19), where, msg: String(msg).slice(0, 300) });
+  while (errLog.length > 30) errLog.shift();
+  try { localStorage.setItem(ERR_KEY, JSON.stringify(errLog.slice(-20))); } catch { /* stockage plein */ }
+  renderErrLog();
+}
+function renderErrLog() {
+  const el = document.getElementById('errLog');
+  if (el) el.textContent = errLog.length ? errLog.map((e) => `${e.t} [${e.where}] ${e.msg}`).join('\n') : 'Aucune erreur.';
+}
+
 const loadImage = (src) =>
   new Promise((ok) => {
     const img = new Image();
     img.onload = () => ok(img);
-    img.onerror = () => ok(null);
+    img.onerror = () => { logError('image', src); ok(null); };
     img.src = src;
   });
 
@@ -52,23 +65,19 @@ let bannerTimer = null;
 // Saisie multi-pointeurs (B4, B5) : un état par pointeur, capture pour ne pas perdre le doigt.
 const pointers = new Map();
 function cellFromEvent(e) {
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-  return { cell: cellAt(x, y, canvas.clientWidth, 0, state.rows.length), x, y };
+  return pointToCell(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas.clientWidth, state.rows.length);
 }
 function hit(cell, x, y) {
   if (cell >= 0) enqueue({ type: 'tap', cell, x, y });
 }
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   canvas.setPointerCapture?.(e.pointerId);
   const { cell, x, y } = cellFromEvent(e);
   hit(cell, x, y);
-  const p = { cell, x, y, timer: null };
-  p.timer = setInterval(() => {
-    if (p.cell >= 0) enqueue({ type: 'tap', cell: p.cell, x: p.x, y: p.y });
-  }, 250);
+  const p = { cell, x, y, last: performance.now() };
   pointers.set(e.pointerId, p);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -83,15 +92,52 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 const endPointer = (e) => {
-  const p = pointers.get(e.pointerId);
-  if (!p) return;
-  clearInterval(p.timer);
   pointers.delete(e.pointerId);
 };
+// Un seul minuteur pour tous les doigts : 150 ms entre deux coups maintenus.
+const HOLD_TAP_MS = 150;
+function holdTick() {
+  const now = performance.now();
+  for (const p of pointers.values()) {
+    if (p.cell < 0) continue;
+    const r = tapsDue(p.last, now, HOLD_TAP_MS);
+    for (let i = 0; i < r.count; i++) enqueue({ type: 'tap', cell: p.cell, x: p.x, y: p.y });
+    p.last = r.last;
+  }
+  // Achat maintenu : après 400 ms, un achat toutes les 110 ms.
+  if (buyHold) {
+    const r = tapsDue(buyHold.last, now, 110, 3);
+    for (let i = 0; i < r.count; i++) enqueue({ type: 'buyUpgradeN', code: buyHold.code, n: buyHold.n });
+    buyHold.last = r.last;
+  }
+}
+setInterval(holdTick, 40);
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
 // ---- boutique ----
+// Maintenir un bouton d'achat : un achat immédiat, puis répétition après 400 ms.
+let buyHold = null;
+$('shop').addEventListener('pointerdown', (e) => {
+  const bu = e.target.closest('[data-buy]');
+  if (!bu || bu.disabled) return;
+  const n = bu.dataset.n === 'max' ? 'max' : Number(bu.dataset.n);
+  enqueue({ type: 'buyUpgradeN', code: bu.dataset.buy, n });
+  const row = bu.closest('.urow');
+  if (row) {
+    row.classList.remove('flash');
+    void row.offsetWidth;                        // redémarre l'animation
+    row.classList.add('flash');
+  }
+  const now = performance.now();
+  buyHold = { code: bu.dataset.buy, n, last: now + 290 };   // premier répétition à 400 ms
+});
+const stopBuyHold = () => { buyHold = null; };
+document.addEventListener('pointerup', stopBuyHold);
+document.addEventListener('pointercancel', stopBuyHold);
+$('shop').addEventListener('animationend', (e) => {
+  if (e.target.classList && e.target.classList.contains('urow')) e.target.classList.remove('flash');
+});
 $('shopBtn').addEventListener('click', () => openShop(true));
 $('shopClose').addEventListener('click', () => openShop(false));
 document.querySelectorAll('[data-stab]').forEach((b) =>
@@ -102,8 +148,13 @@ document.querySelectorAll('[data-stab]').forEach((b) =>
 );
 $('shop').addEventListener('click', (e) => {
   if (e.target === $('shop')) return openShop(false);
-  const up = e.target.closest('[data-up]');
-  if (up && !up.disabled) enqueue({ type: 'buyUpgrade', code: up.dataset.up });
+  const md = e.target.closest('[data-mode]');
+  if (md) { const c = md.dataset.mode; rowMode.set(c, nextMode(rowMode.get(c) || 1)); renderShop(); return; }
+  const fl = e.target.closest('[data-filter]');
+  if (fl) { shopFilter = fl.dataset.filter; renderShop(); return; }
+  // L'achat part au pointerdown (voir plus bas) ; le clic clavier reste pris en charge ici.
+  const bu = e.target.closest('[data-buy]');
+  if (bu && !bu.disabled && e.detail === 0) enqueue({ type: 'buyUpgradeN', code: bu.dataset.buy, n: bu.dataset.n === 'max' ? 'max' : Number(bu.dataset.n) });
   if (e.target.closest('[data-miner]') && !e.target.closest('[data-miner]').disabled) enqueue({ type: 'buyMiner' });
   const sp = e.target.closest('[data-spec]');
   if (sp && !sp.disabled) enqueue({ type: 'buySpec', spec: sp.dataset.spec });
@@ -150,8 +201,8 @@ function renderHud() {
   $('depth').textContent = `${d} m`;
   const info = layerInfo(d);
   const ev = state.ev && state.ev.id ? ` · ${EVENTS[state.ev.id].name}` : '';
-  $('depthNext').textContent = `${info.layer} · ${info.sub}${ev} — jalon ${info.nextMilestone} m`
-    + (info.nextLayer ? ` — ${info.nextLayer} à ${info.nextM} m` : '');
+  // Une seule ligne courte : la couche, puis le prochain jalon.
+  $('depthNext').textContent = `${info.layer}${ev} · jalon ${info.nextMilestone} m`;
 }
 
 // Effet « maintenant → après » pour une amélioration.
@@ -164,29 +215,78 @@ function previewText(code) {
   if (code === 'E2') return `${pct(minerFilonChance(state))} → ${pct(minerFilonChance(s2))} de filon (mineurs)`;
   if (code.startsWith('E')) return `${r1(minerDps(state))} → ${r1(minerDps(s2))} dégâts/s`;
   if (code === 'B3') return 'Débloque la spécialisation des mineurs';
-  return '';
+  // Repli : l'effet défini dans game.js (niveau actuel → niveau suivant), toujours une ligne.
+  const u = ALL_UPGRADES[code];
+  if (u && typeof u.eff === 'function') {
+    const a = u.eff(lvl);
+    const b = u.eff(lvl + 1);
+    return a === b ? `${b}` : `${a} → ${b}`;
+  }
+  return 'Effet à venir';
 }
 
 function costTag(cur, cost, ok) {
   return `<span class="cost ${ok ? '' : 'short'}"><img src="${ORE_ICON[cur]}" alt="" width="20" height="20">${fmt(cost)}</span>`;
 }
 
-function upgradeRow(code) {
+// ---- Boutique variante C : filtre, tri par prix, achat ×1 / ×10 / max ----
+const MINEUR_RE = /^(A2|B2|C2|B3|E\d|M\d|T\d)$/;
+const MINEUR_CODES = Object.keys(ALL_UPGRADES).filter((c) => MINEUR_RE.test(c));
+const PIOCHE_CODES = Object.keys(ALL_UPGRADES).filter((c) => !MINEUR_RE.test(c));
+let shopFilter = 'achetables';            // 'achetables' | 'tout'
+const rowMode = new Map();                // code → 1 | 10 | 'max'
+const nextMode = (m) => (m === 1 ? 10 : m === 10 ? 'max' : 1);
+const seenBuyable = new Set();
+const newMark = {};
+
+// Informations d'une ligne : état, prochain coût, achat possible pour le mode choisi.
+function rowInfo(code) {
   const u = ALL_UPGRADES[code];
   const lvl = state.up[code];
   const max = lvl >= u.max;
   const unlocked = palierUnlocked(state, code);
-  const cost = upgradeCost(state, code);
-  const ok = !max && unlocked && state.wallet[u.cur] >= cost;
+  const mode = rowMode.get(code) || 1;
+  const plan = upgradePlan(state, code, mode);
+  const cost1 = upgradeCost(state, code);
+  const buyable = !max && unlocked && state.wallet[u.cur] >= cost1;
+  return { u, lvl, max, unlocked, mode, plan, cost1, buyable, cur: u.cur };
+}
+
+function filterBar(codes) {
+  const nb = codes.filter((c) => rowInfo(c).buyable).length;
+  const on = (f) => (shopFilter === f ? 'on' : '');
+  return `<div class="seg">
+    <button class="${on('achetables')}" data-filter="achetables">Achetables${nb ? ` · ${nb}` : ''}</button>
+    <button class="${on('tout')}" data-filter="tout">Tout</button>
+  </div>`;
+}
+
+// Rendu d'une section : lignes visibles, triées par prix croissant.
+function renderSection(codes) {
+  const infos = codes.map((c) => ({ c, i: rowInfo(c) }));
+  const nextLocked = infos.find((x) => !x.i.unlocked && !x.i.max);
+  let rows = infos.filter(({ c, i }) => shopFilter === 'tout'
+    || (i.unlocked && !i.max) || (nextLocked && nextLocked.c === c));
+  rows.sort((a, b) => (a.i.max - b.i.max) || (a.i.cost1 - b.i.cost1));
+  return rows.map(({ c, i }) => urow(c, i)).join('');
+}
+
+function urow(code, i) {
+  const { u, lvl, max, unlocked, mode, plan } = i;
   const status = max ? 'max' : !unlocked ? `🔒 dès P${u.unlock}` : `niv ${lvl}/${u.max}`;
+  const ok = plan.affordable > 0;
+  const modeLabel = mode === 'max' ? 'max' : `×${mode}`;
+  const shown = ok ? plan.totalAff : plan.totalAll;
+  const n = mode === 'max' ? 'max' : mode;
   return `
-    <article class="card ${unlocked ? '' : 'locked'}">
+    <article class="card urow ${unlocked ? '' : 'locked'}">
       <img src="${ORE_ICON[u.cur]}" alt="" width="44" height="44">
       <div class="grow">
         <b>${u.name} · <span class="lvl">${status}</span></b>
         <small>${previewText(code)}</small>
       </div>
-      <button class="buy ${ok ? 'b-primary' : 'b-off'}" data-up="${code}" ${ok ? '' : 'disabled'}>${costTag(u.cur, cost, ok)}</button>
+      ${max ? '' : `<button class="chip" data-mode="${code}" aria-label="Quantité">${modeLabel}</button>`}
+      ${max ? '' : `<button class="buy ${ok ? 'b-primary' : 'b-off'}" data-buy="${code}" data-n="${n}" ${ok ? '' : 'disabled'}>${costTag(u.cur, shown, ok)}${ok && plan.affordable < plan.wanted ? `<span>${plan.affordable}/${plan.wanted}</span>` : ''}</button>`}
     </article>`;
 }
 
@@ -218,7 +318,6 @@ function renderShop() {
       </div>
       <button class="buy ${mOk ? 'b-primary' : 'b-off'}" data-miner ${mOk ? '' : 'disabled'}>${costTag('cuivre', mCost, mOk)}</button>
     </article>
-    ${['A2', 'B2', 'C2', 'B3'].map(upgradeRow).join('')}
     <h3 class="tree">Spécialisation</h3>
     <p class="help">${canSpecialize(state)
       ? `Un mineur libre à spécialiser (${free} libre${free > 1 ? 's' : ''}).`
@@ -228,12 +327,12 @@ function renderShop() {
       ${specBtn('prospecteur', 'Prospecteur', 'Filons ×2, −20 % dégâts/s')}
     </div>
     <p class="goalsTitle">Améliorations des mineurs</p>
-    ${['E1', 'E2', 'E3', 'E4', 'M1', 'M2', 'M3', 'M4', 'X4', 'X5', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'].map(upgradeRow).join('')}`;
+    ${filterBar(MINEUR_CODES)}${renderSection(MINEUR_CODES)}`;
 
   // Onglet Pioche : tout ce qui améliore le clic
   const pioche = `
     <p class="help">Chaque coup de la pioche donne des minerais. Ces améliorations rendent chaque coup plus fort ou plus rare à rater.</p>
-    ${['A1', 'B1', 'C1', 'D2', 'D1', 'A4', 'A5', 'A6', 'A7', 'B4', 'B5', 'B6', 'X1', 'X2', 'X3', 'X6'].map(upgradeRow).join('')}
+    ${filterBar(PIOCHE_CODES)}${renderSection(PIOCHE_CODES)}
     <p class="goalsTitle">Ferveur</p>
     <button class="buy wide ${state.fervent > 0 || state.ferveurCd > 0 ? 'b-off' : 'b-secondary'}" data-ferveur ${state.fervent > 0 || state.ferveurCd > 0 ? 'disabled' : ''}>
       ${state.fervent > 0 ? `Active : ${Math.ceil(state.fervent)} s` : state.ferveurCd > 0 ? `Recharge : ${Math.ceil(state.ferveurCd)} s` : `Ferveur : +50 % dégâts pendant ${FERVEUR.duration} s`}
@@ -248,6 +347,13 @@ function renderShop() {
     <p class="goalsTitle">Objectifs</p>
     <ul class="goals">${GOALS.map((g) => `<li class="${state.goals[g.id] ? 'done' : ''}">${state.goals[g.id] ? '✔' : '○'} ${g.label}</li>`).join('')}</ul>`;
 
+  // Pastilles : une amélioration devient achetable dans un onglet fermé
+  for (const [tab, codes] of [['mineurs', MINEUR_CODES], ['pioche', PIOCHE_CODES]]) {
+    const buyable = codes.filter((c) => rowInfo(c).buyable);
+    if (shopTab === tab) { buyable.forEach((c) => seenBuyable.add(c)); newMark[tab] = false; }
+    else if (buyable.some((c) => !seenBuyable.has(c))) newMark[tab] = true;
+  }
+  document.querySelectorAll('[data-stab]').forEach((b) => b.classList.toggle('dot', !!newMark[b.dataset.stab]));
   setIfChanged($('mineurs'), mineurs);
   setIfChanged($('pioche'), pioche);
   document.querySelectorAll('[data-stab]').forEach((b) => b.classList.toggle('on', b.dataset.stab === shopTab));
@@ -391,15 +497,31 @@ function frameBody(now) {
   }
 }
 
-// B1 : une exception dans une image ne doit pas arrêter la boucle.
+// B1 : une exception ne doit pas arrêter la boucle. Après 3 échecs de suite, une bannière propose de recharger la grille.
+let frameFails = 0;
 function frame(now) {
   try {
     frameBody(now);
+    if (frameFails) { frameFails = 0; $('errBanner').hidden = true; }
   } catch (err) {
+    frameFails += 1;
+    logError('rendu', err);
     console.error('DeepMine : erreur dans la boucle de rendu', err);
+    if (frameFails > 3) $('errBanner').hidden = false;
   }
   requestAnimationFrame(frame);
 }
+$('errFix').addEventListener('click', () => {
+  try { rebuildRows(state); } catch (err) { logError('recharge', err); }
+  frameFails = 0;
+  $('errBanner').hidden = true;
+});
+$('errCopy').addEventListener('click', async () => {
+  const text = document.getElementById('errLog').textContent;
+  try { await navigator.clipboard.writeText(text); $('errCopy').textContent = 'Copié'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('errLog')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+});
+renderErrLog();
 
 function persist() {
   try {

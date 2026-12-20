@@ -108,6 +108,15 @@ export function drawMine(ctx, w, h, state, images, fx) {
   ctx.globalAlpha = 1;
 }
 
+// Convertit un point écran (clientX/Y) en case, à partir du rectangle réel du canevas.
+// Le facteur d'échelle corrige la différence entre taille CSS et taille logique.
+export function pointToCell(clientX, clientY, rect, logicalW, rowsCount, slide = 0) {
+  const scale = rect.width > 0 ? logicalW / rect.width : 1;
+  const x = (clientX - rect.left) * scale;
+  const y = (clientY - rect.top) * scale;
+  return { cell: cellAt(x, y, logicalW, slide, rowsCount), x, y };
+}
+
 export function cellAt(x, y, w, slide, rowsCount) {
   const cell = cellSize(w);
   const c = Math.floor(x / cell);

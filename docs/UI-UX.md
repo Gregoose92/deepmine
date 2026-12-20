@@ -55,6 +55,34 @@ Feuille plein écran, fond de roche avec voile, quatre onglets illustrés :
 
 Une ligne d'achat : icône, nom, niveau, effet → effet suivant, bouton coût. États : achetable (bouton vif), trop cher (bouton éteint mais lisible, opacité 80 %), verrouillé (raison écrite : palier, niveau requis, mineur requis), au maximum.
 
+### 3.1 Refonte retenue : variante C (validée par Greg, 2026-12-20)
+
+Problème : la liste verticale est trop longue, et les lignes verrouillées « dès P1/P3 » noient les achats possibles. Maquette : `design/wireframes/06-boutique-variantes.svg`, variante C.
+
+| Zone | Contenu | Hauteur |
+|---|---|---|
+| En-tête | Titre « Boutique » | 48 pt |
+| Segments | `Achetables · N` (par défaut) · `Tout · M` | 48 pt |
+| Lignes achetables | Une ligne par amélioration achetable | 56 pt repliée |
+| Ligne étendue | Achat multiple : `×1 · ×10 · max` et `Acheter N` | 112 pt |
+| Verrouillées | Regroupées : bouton « N à débloquer ▾ » | 48 pt |
+
+- Ligne étendue : une seule à la fois (la ligne tapée). Boutons 44 pt de haut. `×1 · ×10 · max` : 150 pt de large. `Acheter N` : 174 pt de large, fond `#3DDC97`, texte `#0E1116`.
+- Onglet `Achetables` : coût ≤ ressource actuelle, plus la suivante. Onglet `Tout` : tout, verrouillées grisées (opacité 60 %) avec raison.
+- Tri « prix ↑ » dans l'en-tête, croissant par défaut.
+- Pastilles rouges (12 pt) : sur une ligne devenue achetable, et sur l'onglet Boutique de la barre basse.
+- Nombres formatés : `150`, `1,5 K`, `1 650`. Contraste ≥ 4,5 : 1.
+- Réduction des animations : pas d'animation à l'ouverture du sélecteur.
+
+| État | Rendu |
+|---|---|
+| Achetable | Bouton vert, prix en texte sombre |
+| Trop cher | Bouton grisé `#2A2F5A`, prix `#B9C2CC`, pas de pastille |
+| Verrouillée | Ligne grisée, « dès Pn » ou raison, lecture seule |
+| Au maximum | Coche, bouton remplacé par « Max » |
+
+Écart à noter : la section 3 ci-dessus décrit 4 onglets (Mineurs, Pioche, Collection, Prestige). La variante C s'applique à chaque onglet de liste.
+
 ## 4. Retours
 
 | Événement | Retour |
