@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="760" viewBox="0 0 1260 760" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>DeepMine — Boutique Pioche : 3 variantes de mise en page (2026-12-20)</title>
+  <rect width="1260" height="760" fill="#0A0D12"/>
+  <text x="30" y="40" font-family="system-ui" font-size="20" font-weight="800" fill="#E6EDF3">Boutique « Pioche » : 3 variantes</text>
+  <text x="30" y="62" font-family="system-ui" font-size="12" fill="#FF9E4A">Recommandation : variante B (compacte + « 7 autres »), avec les pastilles de C.</text>
+
+  <!-- ============ VARIANTE A : sous-catégories repliables ============ -->
+  <g transform="translate(30,90)">
+    <text x="0" y="-16" font-family="system-ui" font-size="15" font-weight="800" fill="#FFD93D">A · Catégories repliables</text>
+    <rect width="390" height="620" rx="26" fill="#161B22" stroke="#0E1116" stroke-width="4"/>
+    <rect x="16" y="16" width="358" height="48" rx="12" fill="#1F2630"/>
+    <text x="32" y="46" font-family="system-ui" font-size="16" font-weight="800" fill="#E6EDF3">Pioche · Boutique</text>
+    <!-- section 1 ouverte -->
+    <rect x="16" y="78" width="358" height="40" rx="10" fill="#2A2F5A"/>
+    <text x="32" y="104" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">▼ Frappe</text>
+    <text x="350" y="104" text-anchor="end" font-family="system-ui" font-size="12" fill="#3DDC97">2 achetables</text>
+    <rect x="16" y="124" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="152" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="148" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Critique · 0/10</text>
+    <rect x="262" y="132" width="104" height="44" rx="10" fill="#3DDC97"/>
+    <text x="314" y="157" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">150</text>
+    <rect x="16" y="186" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="214" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="210" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Autoclick · 0/10</text>
+    <rect x="262" y="194" width="104" height="44" rx="10" fill="#3DDC97"/>
+    <text x="314" y="219" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">1,5 K</text>
+    <!-- sections repliées -->
+    <rect x="16" y="256" width="358" height="40" rx="10" fill="#1F2630"/>
+    <text x="32" y="282" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">▶ Critiques</text>
+    <text x="350" y="282" text-anchor="end" font-family="system-ui" font-size="12" fill="#B9C2CC">1 achetable · 2 verrouillées</text>
+    <rect x="16" y="304" width="358" height="40" rx="10" fill="#1F2630"/>
+    <text x="32" y="330" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">▶ Auto</text>
+    <text x="350" y="330" text-anchor="end" font-family="system-ui" font-size="12" fill="#B9C2CC">3 achetables</text>
+    <rect x="16" y="352" width="358" height="40" rx="10" fill="#1F2630"/>
+    <text x="32" y="378" font-family="system-ui" font-size="14" font-weight="700" fill="#B9C2CC">▶ Zone · 🔒 dès P1</text>
+    <text x="350" y="378" text-anchor="end" font-family="system-ui" font-size="12" fill="#B9C2CC">6 verrouillées</text>
+    <text x="16" y="430" font-family="system-ui" font-size="11" fill="#FF9E4A">+ : ouvre une catégorie, tap sur l'en-tête</text>
+    <text x="16" y="446" font-family="system-ui" font-size="11" fill="#FF9E4A">+ : la liste reste courte, on voit tout</text>
+    <text x="16" y="462" font-family="system-ui" font-size="11" fill="#FF8A3D">− : il faut ouvrir pour voir les coûts</text>
+    <text x="16" y="478" font-family="system-ui" font-size="11" fill="#FF8A3D">− : un tap de plus avant d'acheter</text>
+  </g>
+
+  <!-- ============ VARIANTE B : achetable + suivante + « 7 autres » (RECO) ============ -->
+  <g transform="translate(440,90)">
+    <text x="0" y="-16" font-family="system-ui" font-size="15" font-weight="800" fill="#3DDC97">B · Compacte + « 7 autres » (recommandée)</text>
+    <rect width="390" height="620" rx="26" fill="#161B22" stroke="#0E1116" stroke-width="4"/>
+    <rect x="16" y="16" width="358" height="48" rx="12" fill="#1F2630"/>
+    <text x="32" y="46" font-family="system-ui" font-size="16" font-weight="800" fill="#E6EDF3">Pioche · Boutique</text>
+    <text x="350" y="46" text-anchor="end" font-family="system-ui" font-size="12" fill="#B9C2CC">Trier : prix ↑</text>
+    <!-- lignes 56 pt : achetables seulement -->
+    <rect x="16" y="78" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="106" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="102" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Critique</text>
+    <text x="70" y="120" font-family="system-ui" font-size="11" fill="#B9C2CC">niv 0 → 1 · +2 % crit</text>
+    <rect x="262" y="86" width="104" height="44" rx="10" fill="#3DDC97"/>
+    <text x="314" y="111" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">150</text>
+    <rect x="16" y="142" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="170" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="166" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Autoclick</text>
+    <text x="70" y="184" font-family="system-ui" font-size="11" fill="#B9C2CC">niv 0 → 1 · +0,1 /s</text>
+    <rect x="262" y="150" width="104" height="44" rx="10" fill="#3DDC97"/>
+    <text x="314" y="175" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">1,5 K</text>
+    <rect x="16" y="206" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="234" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="230" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Voisins</text>
+    <text x="70" y="248" font-family="system-ui" font-size="11" fill="#B9C2CC">niv 0 → 1 · +5 % voisins</text>
+    <rect x="262" y="214" width="104" height="44" rx="10" fill="#3DDC97"/>
+    <text x="314" y="239" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">800</text>
+    <!-- suivante, grisée, une seule ligne -->
+    <rect x="16" y="278" width="358" height="48" rx="12" fill="#1F2630" opacity="0.6"/>
+    <text x="32" y="306" font-family="system-ui" font-size="13" fill="#B9C2CC">🔒 Critique II · dès P1 · 300</text>
+    <!-- chip « 7 autres » -->
+    <rect x="16" y="340" width="358" height="48" rx="24" fill="#2A2F5A" stroke="#FFD93D" stroke-width="2"/>
+    <text x="195" y="369" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="800" fill="#FFD93D">+ 7 autres à débloquer ▾</text>
+    <!-- pastille nouveauté -->
+    <circle cx="58" cy="60" r="0" fill="#FF5C5C"/>
+    <text x="16" y="418" font-family="system-ui" font-size="11" fill="#FF9E4A">Lignes 56 pt, une par amélioration achetable</text>
+    <text x="16" y="434" font-family="system-ui" font-size="11" fill="#FF9E4A">Une seule ligne verrouillée, le reste regroupé</text>
+    <text x="16" y="450" font-family="system-ui" font-size="11" fill="#FF9E4A">Bouton achat 44 pt de haut, zone tactile 44 pt</text>
+    <text x="16" y="466" font-family="system-ui" font-size="11" fill="#3DDC97">+ liste courte, lecture immédiate des prix</text>
+  </g>
+
+  <!-- ============ VARIANTE C : segments + achat max + pastilles ============ -->
+  <g transform="translate(850,90)">
+    <text x="0" y="-16" font-family="system-ui" font-size="15" font-weight="800" fill="#D68CFF">C · Filtres et achat multiple</text>
+    <rect width="390" height="620" rx="26" fill="#161B22" stroke="#0E1116" stroke-width="4"/>
+    <rect x="16" y="16" width="358" height="48" rx="12" fill="#1F2630"/>
+    <text x="32" y="46" font-family="system-ui" font-size="16" font-weight="800" fill="#E6EDF3">Pioche · Boutique</text>
+    <!-- segmented control -->
+    <rect x="16" y="76" width="358" height="48" rx="12" fill="#0E1116"/>
+    <rect x="20" y="80" width="174" height="44" rx="10" fill="#3DDC97"/>
+    <text x="107" y="105" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="800" fill="#0E1116">Achetables · 4</text>
+    <text x="280" y="105" text-anchor="middle" font-family="system-ui" font-size="13" fill="#E6EDF3">Tout · 12</text>
+    <!-- pastille nouveauté sur l'onglet Pioche (barre basse) -->
+    <circle cx="330" cy="8" r="0" fill="#FF5C5C"/>
+    <!-- ligne Critique : achat multiple, boutons 44 pt -->
+    <rect x="16" y="132" width="358" height="112" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="152" r="14" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="70" y="148" font-family="system-ui" font-size="14" font-weight="700" fill="#E6EDF3">Critique · 0/10</text>
+    <text x="70" y="166" font-family="system-ui" font-size="11" fill="#B9C2CC">prix ×1 : 150 · ×10 : 1 650</text>
+    <rect x="16" y="184" width="150" height="44" rx="10" fill="#2A2F5A"/>
+    <text x="91" y="211" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#E6EDF3">×1 · ×10 · max</text>
+    <rect x="200" y="184" width="174" height="44" rx="10" fill="#3DDC97"/>
+    <text x="287" y="211" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="800" fill="#0E1116">Acheter 150</text>
+    <!-- lignes compactes -->
+    <rect x="16" y="256" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="284" r="12" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="68" y="289" font-family="system-ui" font-size="13" font-weight="700" fill="#E6EDF3">Autoclick · 1,5 K</text>
+    <circle cx="354" cy="264" r="6" fill="#FF5C5C"/>
+    <rect x="16" y="320" width="358" height="56" rx="12" fill="#1F2630"/>
+    <circle cx="44" cy="348" r="12" fill="#FF8A3D" stroke="#0E1116" stroke-width="2"/>
+    <text x="68" y="353" font-family="system-ui" font-size="13" font-weight="700" fill="#E6EDF3">Voisins · 800</text>
+    <text x="16" y="400" font-family="system-ui" font-size="12" fill="#B9C2CC">Verrouillées : masquées, regroupées</text>
+    <rect x="16" y="412" width="358" height="48" rx="12" fill="#2A2F5A"/>
+    <text x="195" y="441" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#D68CFF">8 à débloquer · voir ▾</text>
+    <text x="16" y="500" font-family="system-ui" font-size="11" fill="#FF9E4A">Onglets Achetables / Tout, tri prix ↑ · cibles 44 pt</text>
+    <text x="16" y="516" font-family="system-ui" font-size="11" fill="#FF9E4A">Achat ×1 / ×10 / max sur la ligne</text>
+    <text x="16" y="532" font-family="system-ui" font-size="11" fill="#FF9E4A">Pastille rouge : nouveauté ou achetable</text>
+    <text x="16" y="548" font-family="system-ui" font-size="11" fill="#FF8A3D">− plus de contrôles, à apprendre</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyMzYzYjc3NS04MzM1LTQxZTEtYjNjMi0zMTcxMmRlZjJkODAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaC7hZAoITbbNjUlrwJ5vNGkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5NjJhOTY1Zi04ZWM3LTQ3N2MtODIzZi04NDNjMzY1MTU5MWVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNodYSGJmK3wenORJJ0MEqhxgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggTpYPg2nEGznV8V8lYpcY2Hn1WZhUvT71HufTm2Wc7CGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDuxZq4eC6euD/htGurWYmQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOGXqa2LiFgsMEK0I+eP12AFj5m0CcBvqSYAc0X+J5OIZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSuHZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjIzNjNiNzc1LTgzMzUtNDFlMS1iM2MyLTMxNzEyZGVmMmQ4MC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjA3ZmRiODY3LTM2ZTEtNDhiYi1hMjU4LTM0OGZmNDQ4NDkxZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBOlg+DacQbOdXxXyVilxjYefVZmFS9PvUe59ObZZzsIaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggb4MOCZQsH4hrcMih1krCbQdlbKWJU0LB2WfyPnHlZqKiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg3adutnQI1qvFuy/xU9WB4jZcu+tWMsDoYz8hvEeGhPF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHh58nJN1lOmer96coFz7V4f4xxHwErB5EMGDCzlHDZpB+oWr14sqg4j1uFhdEkwhMxZxKRtQiFWAmN1yZgC3qw=</c2pa:manifest></metadata></svg>

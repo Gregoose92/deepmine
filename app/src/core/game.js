@@ -142,6 +142,18 @@ export function rebuildRows(state) {
   return state;
 }
 
+// Garde-fou : un tableau mal formé ou sans case vivante est régénéré (sans toucher à la profondeur).
+// Sert au chargement d'une sauvegarde et à chaque tick, pour qu'une grille vide ne reste jamais vide.
+export function ensureBoard(state) {
+  const ok = Array.isArray(state.rows)
+    && state.rows.length === VISIBLE_ROWS
+    && state.rows.every((row) => Array.isArray(row) && row.length === COLS && row.every((v) => Number.isFinite(v) && v >= 0));
+  const alive = ok && state.rows.some((row) => row.some((v) => v > 0));
+  if (ok && alive) return false;
+  rebuildRows(state);
+  return true;
+}
+
 export function createState(seed = SEED0, carry = {}) {
   const state = rebuildRows({
     wallet: { cuivre: 0, fer: 0, or: 0, cristal: 0 },
@@ -355,6 +367,29 @@ export function milestone(level) {
   return 2 ** [10, 25, 50, 100].filter((t) => level >= t).length;
 }
 
+// Achat multiple (×1, ×10, max) : même monnaie, même plafond, même déblocage qu'un achat simple.
+export function buyUpgradeN(state, code, n) {
+  const limit = n === 'max' ? Infinity : n;
+  let bought = 0;
+  while (bought < limit && buyUpgrade(state, code)) bought += 1;
+  return bought;
+}
+// Plan d'achat : coût total pour n niveaux, et combien sont payables avec le portefeuille.
+export function upgradePlan(state, code, n) {
+  const u = ALL_UPGRADES[code];
+  const lvl0 = state.up[code] || 0;
+  const disc = (code === 'B3' || code.startsWith('C3')) && surfaceOwned(state, 8) ? 0.8 : 1;
+  const remaining = Math.max(0, u.max - lvl0);
+  const wanted = n === 'max' ? remaining : Math.min(n, remaining);
+  let budget = Number.isFinite(state.wallet[u.cur]) ? state.wallet[u.cur] : 0;
+  let totalAll = 0, totalAff = 0, affordable = 0, broke = false;
+  for (let i = 0; i < wanted; i++) {
+    const c = Math.ceil(u.base * u.growth ** (lvl0 + i) * disc);
+    totalAll += c;
+    if (!broke && budget >= c) { budget -= c; totalAff += c; affordable += 1; } else broke = true;
+  }
+  return { wanted, affordable, totalAll, totalAff };
+}
 export function buyUpgrade(state, code) {
   const u = ALL_UPGRADES[code];
   if (!u || state.up[code] >= u.max || !palierUnlocked(state, code)) return false;
@@ -776,6 +811,7 @@ export function tickEvent(state) {
 }
 
 export function tick(state) {
+  ensureBoard(state);
   state.tick += 1;
   let rowsDone = 0;
   const pepites = [];
@@ -858,6 +894,7 @@ export function applyAction(state, action) {
     case 'buyMiner': return { bought: buyMiner(state) };
     case 'buySpec': return { bought: buySpec(state, action.spec) };
     case 'buySurface': return { bought: buySurface(state, action.id) };
+    case 'buyUpgradeN': return { bought: buyUpgradeN(state, action.code, action.n) };
     case 'surch': return { bought: activateSurch(state) };
     case 'ruee': return { bought: activateRuee(state) };
     case 'ferveur': return { bought: activateFerveur(state) };

@@ -305,3 +305,56 @@ test('diamants : une remontée ajoute son gain au solde, les dépensés ne revie
   const r2 = prestige(r1.state);
   assert.equal(r2.state.crystals, p1.total - 2 + p1.total, 'le solde est additionné, sans récupérer les dépensés');
 });
+
+// Conversion tap → case : rectangle réel du canevas et échelle CSS.
+import { pointToCell } from '../src/render/view.js';
+test('pointToCell maps a tap to the right cell with CSS scaling', () => {
+  // Canevas logique 300 px de large, affiché à 150 px CSS, décalé de (10, 20).
+  const rect = { left: 10, top: 20, width: 150, height: 400 };
+  // Case de 1 colonne : cellSize(300) = floor((300-30)/6) = 45 px logiques.
+  // Clic à 22 px CSS du bord gauche = 44 px logiques → colonne 0 ; 23 px CSS → 46 px → colonne 1.
+  assert.equal(pointToCell(10 + 22, 20 + 5, rect, 300, 8).cell, 0);
+  assert.equal(pointToCell(10 + 23, 20 + 5, rect, 300, 8).cell, 1);
+  // Ligne 1 : y logique 45..90 → CSS 22.5..45.
+  assert.equal(pointToCell(10 + 5, 20 + 30, rect, 300, 8).cell, 6);
+  // Hors du canevas : -1.
+  assert.equal(pointToCell(0, 0, rect, 300, 8).cell, -1);
+});
+
+// Achat ×N : le plan annonce le même coût que l'achat réel, et ne dépense jamais plus que le portefeuille.
+import { upgradePlan as planUp, buyUpgradeN as buyN, createState as mkState } from '../src/core/game.js';
+test('upgradePlan matches buyUpgradeN and never overspends', () => {
+  const s = mkState();
+  s.wallet.cuivre = 5000;
+  const before = s.wallet.cuivre;
+  const plan = planUp(s, 'A1', 10);
+  assert.ok(plan.affordable <= plan.wanted);
+  const bought = buyN(s, 'A1', 10);
+  assert.equal(bought, plan.affordable);
+  assert.equal(before - s.wallet.cuivre, plan.totalAff);
+  assert.ok(s.wallet.cuivre >= 0);
+});
+
+// Grille vide : elle doit toujours se régénérer (tick et chargement).
+import { ensureBoard as ensureB, tick as tickG, aliveCells as aliveG } from '../src/core/game.js';
+test('an empty board is always regenerated', () => {
+  const s = mkState();
+  s.rows = s.rows.map((row) => row.map(() => 0));
+  assert.equal(aliveG(s).length, 0);
+  assert.equal(ensureB(s), true);
+  assert.ok(aliveG(s).length > 0);
+  // Un tick sur une grille vide la remplit aussi.
+  const t = mkState();
+  t.rows = t.rows.map((row) => row.map(() => 0));
+  tickG(t);
+  assert.ok(aliveG(t).length > 0);
+  assert.equal(t.rows.length, 8);
+  assert.equal(t.rows[0].length, 6);
+});
+test('a malformed board (NaN, wrong size) is regenerated', () => {
+  const s = mkState();
+  s.rows[2][3] = NaN;
+  assert.equal(ensureB(s), true);
+  assert.ok(s.rows.every((r) => r.length === 6 && r.every((v) => Number.isFinite(v))));
+  assert.equal(ensureB(s), false);   // un tableau sain n'est pas touché
+});

@@ -84,6 +84,22 @@
   .stabs button[data-stab="mineurs"] { background-image: url(assets/v5-ui/tab-mineurs.svg); }
   .stabs button[data-stab="pioche"] { background-image: url(assets/v5-ui/tab-pioche.svg); }
   .stabs button[data-stab="prestige"] { background-image: url(assets/v5-ui/tab-prestige.svg); }
+  .seg { display: flex; gap: 6px; margin: 6px 0 8px; }
+  .seg button { flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid var(--outline); background: #3A2A6E; color: #fff; font-weight: 800; }
+  .seg button.on { background: #FFE066; color: var(--outline); }
+  .urow { min-height: 56px; }
+  .errBanner { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 20; background: #FFF4D6; color: #2A1B5E; border: 3px solid #2A1B5E; border-radius: 12px; padding: 6px 10px; font-size: 14px; }
+  .errBanner button { min-height: 44px; margin-left: 6px; }
+  .errs pre { white-space: pre-wrap; font-size: 11px; max-height: 160px; overflow: auto; background: #1d1240; color: #fff; padding: 6px; border-radius: 8px; }
+  .errs summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; }
+  .urow.flash { animation: buyPop .28s ease-out; }
+  .urow.flash .buy { animation: buyKnock .28s ease-out; }
+  @keyframes buyPop { 0% { transform: scale(1); } 40% { transform: scale(1.03); box-shadow: 0 0 0 4px #FFE066; } 100% { transform: scale(1); } }
+  @keyframes buyKnock { 0% { transform: translateY(0); } 40% { transform: translateY(3px); } 100% { transform: translateY(0); } }
+  .buy, .chip { touch-action: manipulation; }
+  .chip { min-width: 44px; min-height: 44px; border-radius: 12px; border: 2px solid var(--outline); background: #3A2A6E; color: #fff; font-weight: 900; }
+  .stabs button.dot { position: relative; }
+  .stabs button.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #FF3B3B; border: 2px solid #fff; }
   .stabs button.on { filter: brightness(1.15) drop-shadow(0 0 6px #FFE066); }
   .sheet { background: url(assets/v5-ui/panel.svg) center / 100% 100% no-repeat; }
   #shop { background: #0008 url(assets/v5-ui/shop-bg.svg) center / cover; }
@@ -117,13 +133,14 @@
   <div class="ore"><img src="assets/v4-etalon/ore-crystal.svg" alt="cristal" width="26" height="26"><b id="w-cristal">0</b></div>
   <div class="ore dia"><span>💎</span><b id="crystals">0</b></div>
   <div class="depth">
-    <small><span id="depth">0 m</span> · <span id="depthNext"></span></small>
+    <small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span id="depth">0 m</span> · <span id="depthNext"></span></small>
   </div>
 </header>
 
 <main>
   <canvas id="view"></canvas>
   <div id="banner" hidden></div>
+  <div id="errBanner" class="errBanner" hidden>Erreur d'affichage. <button id="errFix" class="b-secondary">Recharger la grille</button></div>
   <button id="shopBtn" class="shop-btn" aria-label="Boutique">🛒</button>
 </main>
 
@@ -140,6 +157,11 @@
     <div id="pioche" hidden></div>
     <div id="collection" hidden></div>
     <div id="prestige" hidden></div>
+    <details id="reglages" class="errs">
+      <summary>Réglages · journal d'erreurs</summary>
+      <pre id="errLog">Aucune erreur.</pre>
+      <button id="errCopy" class="b-secondary">Copier le journal</button>
+    </details>
   </div>
 </div>
 
