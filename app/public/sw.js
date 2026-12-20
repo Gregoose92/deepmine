@@ -2,19 +2,7 @@
 // Réseau d'abord (version publiée), cache si hors-ligne. La sauvegarde (localStorage) n'est jamais touchée.
 const VERSION = 'deepmine-shell-2026-12-20-g';
 // Fichiers nécessaires au démarrage : si l'un manque, l'installation échoue (on réessaie plus tard).
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './src/app/main.js',
-  './src/app/hold.js',
-  './src/core/game.js',
-  './src/core/bignum.js',
-  './src/save/save.js',
-  './src/render/theme.js',
-  './src/render/view.js',
-  './src/render/hud-fx.js',
-];
+const SHELL = ['./', './index.html', './manifest.webmanifest'];
 // Images et SVG : précachés au mieux (un échec ne bloque pas l'installation).
 const ASSETS = [
   'assets/machine-drill.svg',
