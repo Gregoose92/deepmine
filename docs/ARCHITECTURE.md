@@ -1,6 +1,6 @@
 # Architecture : DeepMine
 
-> Réécrit le 2026-12-20 à partir du code (sauvegarde v12).
+> Réécrit le 2026-12-20 à partir du code (sauvegarde v13).
 
 ## 1. Principe
 
@@ -54,7 +54,7 @@ La logique de jeu est **pure** (`core/game.js`) : aucun DOM, aucun canevas, aucu
 ## 6. Sauvegarde
 
 ```json
-{ "saveVersion": 12, "savedAt": "2026-12-20T07:00:00.000Z", "state": { "...": "..." } }
+{ "saveVersion": 13, "savedAt": "2026-12-20T07:00:00.000Z", "state": { "...": "..." } }
 ```
 
 | Élément | Règle |
@@ -78,6 +78,7 @@ La logique de jeu est **pure** (`core/game.js`) : aucun DOM, aucun canevas, aucu
 | 10 | Trésors, musée, gemmes, reliques, rune |
 | 11 | Options v4/v5, boosts, succès, autoclick, tunnelier |
 | 12 | Profondeur : jalons, bonus 100 m, événements, taupe (pas de récompense rétroactive) |
+| 13 | Types de mineurs : T1 à T8, `capT` (recharges du Forage et du Coup d'équipe) |
 
 ## 7. Hors-ligne
 
@@ -98,5 +99,5 @@ Au lancement, si la dernière visite date de plus d'une minute : `offline(state,
 | Moteur | Canvas 2D nu | Suffisant, léger. Phaser seulement si besoin plus tard |
 | Langage | JavaScript, modules ES | Pas de compilation. TypeScript possible plus tard |
 | Tests | `node --test` | Aucune dépendance |
-| PWA | Méta Apple seulement | Manifeste et service worker à faire (AUDIT point 6) |
+| PWA | `manifest.webmanifest` + `sw.js` (cache de l'app versionné par `VERSION`, ne touche jamais la sauvegarde) + CSP dans `index.html` | Installable, fonctionne hors connexion, mise à jour contrôlée |
 | Native | Capacitor en phase 4 | Même code web |

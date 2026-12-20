@@ -1,6 +1,6 @@
 # Game Design Document : DeepMine
 
-> Réécrit le 2026-12-20 à partir du code (sauvegarde v12). Ce document décrit **ce qui est dans le jeu**. Les chiffres sont dans [BALANCE](BALANCE.md). La seule spec non codée est en §10.
+> Réécrit le 2026-12-20 à partir du code (sauvegarde v13). Ce document décrit **ce qui est dans le jeu**. Les chiffres sont dans [BALANCE](BALANCE.md).
 
 ## 1. Pitch
 
@@ -109,54 +109,14 @@ La remontée garde : diamants, arbre, objectifs, succès, musée, gemmes, profon
 | Relique : catégorie au choix du joueur ou automatique | Automatique (actuel) |
 | Second niveau de prestige | Plus tard |
 
-## 10. À venir (spécifié, pas encore codé) : types de mineurs avancés
+## 10. Types de mineurs
 
-Spec du game designer, validée pour développement (dans la file du dev). Rien de ceci n'est dans le jeu actuel.
+| Type | Passif | Capacité automatique (stade ≥ 2) | Effet monde |
+|---|---|---|---|
+| Base | Équipe : +0,5 % de dégâts par autre mineur de base (plafond +15 %) | Coup d'équipe : 3 coups sur une case toutes les 30 s (25 s au stade 3), une ligne de 4 cases au stade 4 | · |
+| Foreur | Dégâts ×1,5 | Forage : foreurs ×2 pendant 15 s (20 s au stade 3) toutes les 90 s | Chance qu'un tableau compte double |
+| Prospecteur | Dégâts ×0,8, filon plus fréquent | Détecteur : **pas encore codé** | Plus de géodes |
 
-Chaque type a une identité : un bonus passif, une capacité active qui se débloque avec le skin, un arbre propre, et un effet sur les trésors ou la profondeur. Règle v3 conservée : chaque amélioration garde sa monnaie.
+Arbres T1 à T8 (un par type, monnaie fixe) et synergies Binôme (5 foreurs + 5 prospecteurs : +10 % de dégâts) et Équipe complète (5 de chaque : +5 % de minerais). Chiffres : [BALANCE](BALANCE.md). Spec d'origine complète du game designer : `archive/GDD-avec-specs-2026-12-20.md`, section 11.
 
-#### Vue d'ensemble
-
-| Type | Rôle | Passif | Active (skin 2, 3, 4) | Effet monde |
-|---|---|---|---|---|
-| Base | Polyvalent | Équipe : +0,5 % de dégâts des mineurs par autre mineur de base, plafond +15 % | Coup d'équipe : 3 coups sur une case, toutes les 30 s (stade 2). Recharge 25 s (stade 3). Ligne de 4 cases (stade 4) | Aucun |
-| Foreur | Dégâts purs | +50 % de dégâts/s (D14) | Forage : ×2 dégâts sur la même case pendant 15 s, recharge 90 s (stade 2). Durée 20 s (stade 3). Éclat : la case voisine reçoit 10 % des dégâts (stade 4) | +0,5 % de chance de tableau bonus (+5 m) par foreur, plafond 10 % |
-| Prospecteur | Trésors | Chance de filon ×2 (D14), dégâts/s ×0,8 | Détecteur : révèle les cases à trésor pendant 20 s, recharge 120 s (stade 2). Durée 30 s et trésor ×2 (stade 3). Marque aussi les événements (stade 4) | +1 % de chance de géode par prospecteur, plafond 10 % |
-
-#### Arbres d'améliorations par type
-
-| Code | Type | Option | Effet par niveau | Base | Croissance | Max | Monnaie | Déblocage |
-|---|---|---|---|---|---|---|---|---|
-| T1 | Base | Équipe I | +0,5 % de dégâts par mineur de base (passif) | 300 | ×1,4 | 10 | Cuivre | Formation |
-| T2 | Base | Équipe II | +0,5 % supplémentaire | 1 200 | ×1,5 | 10 | Fer | P1 |
-| T3 | Foreur | Forage I | +5 % de dégâts/s des foreurs | 500 | ×1,4 | 10 | Cuivre | Formation (Foreur) |
-| T4 | Foreur | Forage II | +5 % de dégâts/s supplémentaires | 2 000 | ×1,5 | 10 | Fer | P1 |
-| T5 | Foreur | Concentration | +1 s de durée de Forage | 4 000 | ×1,5 | 5 | Or | Skin Foreur stade 2 |
-| T6 | Prospecteur | Flair I | +0,5 % de chance de trésor par prospecteur | 400 | ×1,4 | 10 | Cuivre | Formation (Prospecteur) |
-| T7 | Prospecteur | Flair II | +0,5 % de chance de filon | 1 500 | ×1,4 | 10 | Fer | P1 |
-| T8 | Prospecteur | Sonde | +1 s de durée du Détecteur | 5 000 | ×1,5 | 5 | Or | Skin Prospecteur stade 2 |
-
-Les milestones à 10, 25, 50 et 100 niveaux s'appliquent à chaque option, comme en spec v4.
-
-#### Synergies
-
-| Synergie | Condition | Effet |
-|---|---|---|
-| Binôme | 5 foreurs et 5 prospecteurs | +10 % de dégâts, tous les mineurs |
-| Équipe complète | 5 mineurs de base, 5 foreurs, 5 prospecteurs | +5 % de minerais |
-
-#### Compatibilité
-
-| Point | Estimation (à la main) |
-|---|---|
-| Coup d'équipe | Environ 0,1 dmg/s. Négligeable avant la fin de P1 |
-| Forage (stade 2) | Environ +17 % de dégâts du foreur (15 s sur 90 s) |
-| Détecteur | Aucun gain de dégâts, seulement de la lisibilité des trésors |
-| Synergies | Après P1, seulement avec les skins de stade 2 ou plus |
-| P1 à 30 min, prestige à 2 h | Inchangés : les capacités ne se débloquent qu'après 25 points d'équipement |
-
-#### Pour le dev
-
-- Les capacités sont des états dérivés du stade et du type, pas des données sauvegardées. Les recharges et durées sont des temps de partie, à calculer à partir du tick de 10 Hz.
-- Les synergies se calculent à partir des compteurs par type, recalculés à chaque tick ou à chaque achat.
-- Les effets monde (tableau bonus, chance de géode) entrent dans le tirage existant, pas dans une nouvelle table.
+Pas encore fait : Détecteur (révèle les trésors), éclat du Forage au stade 4.

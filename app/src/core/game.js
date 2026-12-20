@@ -786,8 +786,6 @@ export function tick(state) {
   state.veineLeft = Math.max(0, state.veineLeft - dt);
   state.surch = Math.max(0, state.surch - dt); state.surchCd = Math.max(0, state.surchCd - dt);
   state.ruee = Math.max(0, state.ruee - dt); state.rueeCd = Math.max(0, state.rueeCd - dt);
-  state.surch = Math.max(0, state.surch - dt); state.surchCd = Math.max(0, state.surchCd - dt);
-  state.ruee = Math.max(0, state.ruee - dt); state.rueeCd = Math.max(0, state.rueeCd - dt);
   regen(state);
   state.minerAcc += minerDps(state) * TICK_SEC;
   const hits = [];
@@ -874,7 +872,7 @@ export function prestigePreview(state) {
   const depth = Math.max(state.maxDepth, depthM(state));
   const bonus = surfaceOwned(state, 10) ? 1.1 : 1;
   const total = Math.floor(crystalsFor(depth) * bonus);
-  return { depth, total, gain: total - state.crystals, allowed: depth >= PRESTIGE_MIN_M };
+  return { depth, total, gain: total, allowed: depth >= PRESTIGE_MIN_M };   // gain = diamants de cette remontée
 }
 
 // Remontée : garde diamants, arbre, objectifs, profondeur max. Mineurs et améliorations repartent.
@@ -882,7 +880,7 @@ export function prestige(state) {
   const p = prestigePreview(state);
   if (!p.allowed) return null;
   const next = createState(state.seed, {
-    crystals: p.total,
+    crystals: state.crystals + p.total,   // le solde existant (diamants dépensés compris) reste ; on ajoute seulement le gain
     maxDepth: p.depth,
     goals: state.goals,
     surface: state.surface,

@@ -13,7 +13,7 @@ Jeu mobile idle/incrémental de minage, pour iPhone. On casse des cailloux, on r
 | Élément | État |
 |---|---|
 | Phase | 1 terminée, phase 2 bien avancée (voir [ROADMAP](docs/ROADMAP.md)) |
-| Version | Sauvegarde v11 · options de pioche et de mineurs · trésors · événements · skins |
+| Version | Sauvegarde v13 · options de pioche et de mineurs · types de mineurs · trésors · profondeur et événements · 15 skins · PWA installable |
 | Stack | Vite + JavaScript (modules ES) + Canvas 2D, publié sur GitHub Pages |
 | Plateforme | iPhone via Safari. App native (Capacitor) plus tard |
 | Monétisation | Aucune |

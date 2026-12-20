@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createState, dig, tick, applyAction, buyUpgrade, buyMiner, buySpec, buySurface, upgradeCost, minerCost,
-  depthM, palierOf, oreShares, tapPower, minerDps, prestige, prestigePreview, crystalsFor, offline, filonChance,
+  depthM, palierOf, oreShares, tapPower, minerDps, prestige, prestigePreview, crystalsFor, offline, filonChance, activateSurch, activateRuee,
   pvMax, layerHp, PV_BASE, PRESTIGE_MIN_M, COLS, VISIBLE_ROWS, TABLE, activateFerveur, minerFilonChance,
 } from '../src/core/game.js';
 import { serialize, deserialize, migrate, SAVE_VERSION } from '../src/save/save.js';
@@ -271,4 +271,37 @@ test('tick renvoie les coups des mineurs', () => {
   let hits = 0;
   for (let i = 0; i < 30; i++) hits += tick(s).hits.length;
   assert.equal(hits, 6); // 2 mineurs × 3 s
+});
+
+// Non-régression : boosts (10 s / 20 s) et diamants (pas de doublon à la remontée).
+test('Surchauffe dure 10 s (pas 5 s) : décomptée une fois par tick', () => {
+  const s = createState();
+  s.up.A6 = 1;
+  assert.ok(activateSurch(s));
+  for (let i = 0; i < 50; i++) tick(s);       // 5 s
+  assert.ok(s.surch > 4.9 && s.surch < 5.1, `après 5 s : ${s.surch}`);
+  for (let i = 0; i < 50; i++) tick(s);       // 10 s
+  assert.ok(s.surch < 1e-6, `après 10 s : ${s.surch}`);
+});
+
+test('Ruée dure 20 s : décomptée une fois par tick', () => {
+  const s = createState();
+  assert.ok(activateRuee(s));
+  for (let i = 0; i < 100; i++) tick(s);      // 10 s
+  assert.ok(s.ruee > 9.9 && s.ruee < 10.1, `après 10 s : ${s.ruee}`);
+  for (let i = 0; i < 100; i++) tick(s);      // 20 s
+  assert.ok(s.ruee < 1e-6, `après 20 s : ${s.ruee}`);
+});
+
+test('diamants : une remontée ajoute son gain au solde, les dépensés ne reviennent pas', () => {
+  const s = createState();
+  s.maxDepth = 520; s.rowsCleared = 104;
+  const p1 = prestigePreview(s);
+  const r1 = prestige(s);
+  assert.equal(r1.state.crystals, p1.total);
+  // on dépense 2 diamants, puis on remonte à nouveau à la même profondeur
+  r1.state.crystals -= 2;
+  r1.state.maxDepth = 520; r1.state.rowsCleared = 104;
+  const r2 = prestige(r1.state);
+  assert.equal(r2.state.crystals, p1.total - 2 + p1.total, 'le solde est additionné, sans récupérer les dépensés');
 });
