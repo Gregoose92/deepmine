@@ -146,6 +146,22 @@ document.addEventListener('pointercancel', stopBuyHold);
 $('shop').addEventListener('animationend', (e) => {
   if (e.target.classList && e.target.classList.contains('urow')) e.target.classList.remove('flash');
 });
+// Poignée de la boutique : glisser vers le haut = 75 %, vers le bas = 50 % ou fermer.
+let gripDrag = null;
+$('shopGrip').addEventListener('pointerdown', (e) => {
+  gripDrag = { y: e.clientY, tall: $('shop').classList.contains('tall') };
+  $('shopGrip').setPointerCapture?.(e.pointerId);
+});
+$('shopGrip').addEventListener('pointerup', (e) => {
+  if (!gripDrag) return;
+  const dy = e.clientY - gripDrag.y;
+  const tall = gripDrag.tall;
+  gripDrag = null;
+  if (dy < -40) $('shop').classList.add('tall');
+  else if (dy > 40 && tall) $('shop').classList.remove('tall');
+  else if (dy > 80) openShop(false);
+});
+$('shopGrip').addEventListener('pointercancel', () => { gripDrag = null; });
 $('shopBtn').addEventListener('click', () => openShop(true));
 $('shopClose').addEventListener('click', () => openShop(false));
 document.querySelectorAll('[data-stab]').forEach((b) =>
@@ -266,7 +282,8 @@ function filterBar(codes) {
   return `<div class="seg">
     <button class="${on('achetables')}" data-filter="achetables">Achetables${nb ? ` · ${nb}` : ''}</button>
     <button class="${on('tout')}" data-filter="tout">Tout</button>
-  </div>`;
+  </div>
+  <small class="sortnote">Tri : prix croissant</small>`;
 }
 
 // Rendu d'une section : lignes visibles, triées par prix croissant.
@@ -335,12 +352,12 @@ function renderShop() {
       ${specBtn('prospecteur', 'Prospecteur', 'Filons ×2, −20 % dégâts/s')}
     </div>
     <p class="goalsTitle">Améliorations des mineurs</p>
-    ${filterBar(MINEUR_CODES)}${renderSection(MINEUR_CODES)}`;
+    ${renderSection(MINEUR_CODES)}`;
 
   // Onglet Pioche : tout ce qui améliore le clic
   const pioche = `
     <p class="help">Chaque coup de la pioche donne des minerais. Ces améliorations rendent chaque coup plus fort ou plus rare à rater.</p>
-    ${filterBar(PIOCHE_CODES)}${renderSection(PIOCHE_CODES)}
+    ${renderSection(PIOCHE_CODES)}
     <p class="goalsTitle">Ferveur</p>
     <button class="buy wide ${state.fervent > 0 || state.ferveurCd > 0 ? 'b-off' : 'b-secondary'}" data-ferveur ${state.fervent > 0 || state.ferveurCd > 0 ? 'disabled' : ''}>
       ${state.fervent > 0 ? `Active : ${Math.ceil(state.fervent)} s` : state.ferveurCd > 0 ? `Recharge : ${Math.ceil(state.ferveurCd)} s` : `Ferveur : +50 % dégâts pendant ${FERVEUR.duration} s`}
@@ -362,6 +379,7 @@ function renderShop() {
     else if (buyable.some((c) => !seenBuyable.has(c))) newMark[tab] = true;
   }
   document.querySelectorAll('[data-stab]').forEach((b) => b.classList.toggle('dot', !!newMark[b.dataset.stab]));
+  setIfChanged($('filterSlot'), shopTab === 'mineurs' ? filterBar(MINEUR_CODES) : shopTab === 'pioche' ? filterBar(PIOCHE_CODES) : '');
   setIfChanged($('mineurs'), mineurs);
   setIfChanged($('pioche'), pioche);
   document.querySelectorAll('[data-stab]').forEach((b) => b.classList.toggle('on', b.dataset.stab === shopTab));
