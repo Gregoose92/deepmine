@@ -48,7 +48,7 @@ Feuille plein écran, fond de roche avec voile, quatre onglets illustrés :
 
 | Onglet | Contenu |
 |---|---|
-| Mineurs | Achat de mineur, Mineur I à III, Formation, Spécialisation (Foreur / Prospecteur), améliorations E1-E4, M1-M4, Chariot, Galerie |
+| Mineurs | Achat de mineur, Mineur I à III, Formation, Spécialisation (Foreur / Prospecteur), améliorations E1-E4, M1-M4, Chariot, Galerie, types T1-T8 |
 | Pioche | Pioche I à IV, Filon, Critique, Autoclick, Voisins, Explosifs, Lampe, Tunnelier, Boussole ; Ferveur ; Surchauffe et Ruée (un seul boost à la fois) ; objectifs |
 | Collection | Musée (fossiles), gemmes, reliques, bonus actifs, liste des succès |
 | Prestige | Profondeur max, diamants à gagner, bouton Remonter (dès 520 m), arbre de surface de 12 nœuds |

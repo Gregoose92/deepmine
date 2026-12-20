@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test app/tests/game.test.js app/tests/save.test.js",
+    "test": "node --test app/tests/*.test.js",
     "build": "npm test && vite build",
     "preview": "vite preview"
   },

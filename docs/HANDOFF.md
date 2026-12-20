@@ -1,6 +1,6 @@
 # Reprise du projet : DeepMine
 
-Pour une personne ou un fil qui reprend le projet sans l'historique. Audit du code fait le 2026-12-20 vers 18 h (heure de Melbourne) : sauvegarde v12, 39 tests. Le dépôt en ligne est au commit « Publie la version v5 » (PR #2, sauvegarde v11) : la v12 n'est pas encore publiée. **Le code fait foi**, puis ce document, puis les autres.
+Pour une personne ou un fil qui reprend le projet sans l'historique. Audit du code fait le 2026-12-20 vers 18 h (heure de Melbourne) : sauvegarde v13, 39 tests. Le dépôt en ligne est au commit « Publie la version v5 » (PR #2, sauvegarde v11) : les versions v12 et v13 ne sont pas encore publiées. **Le code fait foi**, puis ce document, puis les autres.
 
 ## 1. Où on en est
 
@@ -10,14 +10,15 @@ Pour une personne ou un fil qui reprend le projet sans l'historique. Audit du co
 | Économie 4 minerais, monnaie fixe par amélioration | ✅ |
 | Pioche : 4 niveaux, critique, autoclick, voisins, explosifs, tunnelier | ✅ |
 | Mineurs : achat, 3 niveaux, formation, foreur et prospecteur, options | ✅ |
+| Types de mineurs : arbres T1 à T8, passif Équipe, Forage et Coup d'équipe automatiques, synergies, effets monde | ✅ sauf Détecteur (T8 sans effet) et éclat du Forage stade 4 |
 | Trésors, musée, gemmes, reliques, rune | ✅ |
 | Profondeur : couches nommées, jalons, records, 6 événements | ✅ |
 | Boosts (Ferveur, Surchauffe, Ruée), succès, objectifs | ✅ (bug de durée, §5) |
 | Remontée et arbre de surface | ✅ 11 nœuds sur 12 (sonar non branché) |
 | Skins des mineurs : 5 stades × 3 variantes | ✅ PNG Gemini |
-| Hors-ligne plafonné, sauvegarde v12 validée (refus de null/NaN), copie de secours + 3 copies horaires | ✅ |
+| Hors-ligne plafonné, sauvegarde v13 validée (refus de null/NaN), copie de secours + 3 copies horaires | ✅ |
 | Vérification sur vrai iPhone | ⏳ |
-| Manifeste PWA, service worker (jeu hors connexion) | ❌ Absents |
+| Manifeste PWA, service worker (cache versionné), CSP | ✅ (`VERSION` de `sw.js` à changer à chaque publication) |
 | Audio, vibrations, réglages | ❌ Absents |
 | Grands nombres | ⏳ `number` (précis jusqu'à ~9e15) |
 
@@ -39,11 +40,13 @@ Pour une personne ou un fil qui reprend le projet sans l'historique. Audit du co
 │   ├── DECISIONS.md      décisions en vigueur + historique court
 │   └── archive/          anciennes versions complètes (specs, plan phase 1)
 ├── app/
-│   ├── index.html        HUD, canevas, boutique (4 onglets), modale hors-ligne
+│   ├── index.html        HUD, canevas, boutique (4 onglets), modale hors-ligne, CSP
+│   ├── manifest.webmanifest  PWA installable
+│   ├── sw.js             service worker : cache versionné (VERSION)
 │   ├── src/core/game.js  LOGIQUE PURE (~850 lignes) : état, dégâts, tirages, achats,
 │   │                     trésors, événements, succès, remontée, hors-ligne, skins
 │   ├── src/core/bignum.js  fmt() : K, M, B, T puis 1,2e15
-│   ├── src/save/save.js  SAVE_VERSION = 12, migrations 1 → 12, validation, copies
+│   ├── src/save/save.js  SAVE_VERSION = 13, migrations 1 → 13, validation, copies
 │   ├── src/render/view.js    grille, positions, hit-test
 │   ├── src/render/hud-fx.js  jauge, éclats, nombres, pioches, visites des mineurs
 │   ├── src/render/theme.js   couleurs, chemins des assets
@@ -101,7 +104,8 @@ Caillou détruit ──► pépite + trésor (8 types) ──► tableau vide �
 | 8 | 🟡 | Relique : catégorie choisie automatiquement (la moins fournie). Spec : « au choix » | `applyTreasure()` | À trancher |
 | 9 | 🟡 | Les diamants s'appellent `crystals` dans le code | partout | Renommer avec une migration |
 | 10 | ✅ | `sim-fast.mjs` était trop lent : corrigé par les dégâts groupés des mineurs | `tick()` | Fait |
-| 11 | 🟠 | Audit sécurité : voir [AUDIT.md](AUDIT.md). Points 1 à 5 corrigés par le dev (validation, garde de boucle, copies datées, multi-touch, file bornée). Restent : manifeste, service worker, CSP | `AUDIT.md` | Point 6 de l'audit |
+| 11 | ✅ | Audit sécurité ([AUDIT.md](AUDIT.md)) : points 1 à 6 corrigés (validation, garde de boucle, copies datées, multi-touch, file bornée, manifeste + service worker + CSP) | | |
+| 12 | 🟡 | Détecteur du prospecteur (T8, stade 2) sans effet ; éclat du Forage stade 4 et jalons de la jauge en image pas faits | `game.js`, `hud-fx.js` | File du dev |
 
 ## 6. Points ouverts (décisions de Greg)
 
@@ -110,7 +114,7 @@ Caillou détruit ──► pépite + trésor (8 types) ──► tableau vide �
 | Bug 2 : diamants à la remontée | Corriger : les diamants se cumulent, la remontée ne rend que le gain |
 | Sonar | Le brancher (code presque prêt) |
 | Relique au choix ou automatique | Automatique (pas d'écran en plus) |
-| Types de mineurs avancés (capacités, arbres T1 à T8, synergies) | Spécifiés dans l'archive, non codés. Après la vérification iPhone |
+| Détecteur du prospecteur | Le coder (ou retirer T8 de la boutique en attendant) |
 | Sync cloud | Après la phase 2 |
 
 ## 7. Prochaines étapes (ordre conseillé)
@@ -120,7 +124,7 @@ Caillou détruit ──► pépite + trésor (8 types) ──► tableau vide �
 | 1 | Corriger les bugs 1 et 2, puis les tests manquants (bug 5) | Dev |
 | 2 | Remesurer le rythme (P1 ≈ 30 min, 1ʳᵉ remontée ≈ 2 h) | Dev |
 | 3 | Test sur vrai iPhone : cadrage, pioche, boutique, lisibilité | Greg |
-| 4 | Manifeste PWA + service worker (installable, jeu hors connexion) | Dev |
+| 4 | Publier la v13 sur le dépôt (changer `VERSION` dans `sw.js`) | Publication |
 | 5 | Trancher sonar, relique, types de mineurs avancés | Game designer + Greg |
 | 6 | Audio, vibrations, écran Réglages (son, vibrations, remise à zéro) | Dev + DA |
 | 7 | Grands nombres (break_infinity), puis Capacitor et store | Dev |
@@ -140,9 +144,37 @@ docs/, README   ──── copier ───►     docs/, README.md
                                      https://gregoose92.github.io/deepmine/
 ```
 
-1. Faire passer `npm test` (le build échoue si un test casse).
+1. Faire passer `npm test` (le build échoue si un test casse). Changer `VERSION` dans `app/sw.js`, sinon les iPhone gardent l'ancienne version en cache.
 2. Copier `app/` et `assets/` (vers `app/public/assets/`) dans le dépôt. Le dépôt sert les images depuis `app/public/assets/` (`publicDir: 'public'` dans `vite.config.js`). Ne pas écraser `package.json`, `vite.config.js` ni `.github/` du dépôt.
 3. Branche, PR, fusion sur `main` : le déploiement Pages part tout seul (2 à 3 min).
 4. Vérifier sur iPhone. Si l'ancienne version reste affichée, recharger la page.
 
 Les sessions Claude ne peuvent pas changer les réglages du dépôt ni ouvrir github.io : Greg vérifie lui-même.
+
+## 9. Liens, équipe et travaux en cours
+
+| Quoi | Où |
+|---|---|
+| Jeu en ligne | https://gregoose92.github.io/deepmine/ |
+| Dépôt | https://github.com/gregoose92/deepmine (public, Pages en « GitHub Actions ») |
+| Version de test rapide (artefact du dev) | https://claude.ai/artifact/YPxkh5fcVpRWq8EdJFtHF9 |
+| Ancien prototype | https://claude.ai/artifact/3vsRgfuVdEh63887VR94WT |
+| Style Recraft | `DeepMine v4 lampe frontale`, ID `97ec8191-3df4-42fd-93f5-6443750e9911`, modèle `recraftv4_1_vector` |
+| Audit sécurité et bugs | [AUDIT.md](AUDIT.md) |
+
+| Fil | Rôle |
+|---|---|
+| Planifier la phase 1 en PWA | Développeur (code de `app/`) |
+| Affiner le game design de DeepMine | Game designer (specs chiffrées) |
+| Diriger l'art de DeepMine / Générer l'art avec Recraft | Directeur artistique (assets, Recraft, traitement Gemini) |
+| Concevoir l'interface iPhone | UI (maquettes, terminé) |
+| Pousser DeepMine sur GitHub | Publication (synchro du dépôt) |
+| Auditer sécurité et bugs | Audit (terminé, voir AUDIT.md) |
+| Mettre à jour les docs de reprise | Documentation |
+
+Travaux en cours au 2026-12-20 (fin de journée) :
+- Dev : intégrer les cailloux Gemini `pebble-pX-a.png`, habiller la jauge (fill, curseur, jalons, record), Détecteur, puis corriger les bugs 1 et 2.
+- DA : en attente de Greg (cailloux Gemini P1 à valider, un seul dossier à garder pour `pebble-pX-a`, poses de frappe des autres stades).
+- Publication : la v13 reste à pousser sur le dépôt.
+
+Limites des sessions : elles ne peuvent pas changer les réglages GitHub, ouvrir github.io, ni envoyer d'images vers Recraft. Greg teste sur iPhone, sans ordinateur.

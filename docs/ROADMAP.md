@@ -15,7 +15,7 @@ Prototype     ──►  Automatisation   ──►  Contenu & prestige ──�
 | PWA iPhone en Canvas 2D | ✅ |
 | Logique pure, tick 10 Hz, tests | ✅ |
 | Grille de cailloux, descente par tableau | ✅ |
-| Sauvegarde versionnée avec copies | ✅ v12 |
+| Sauvegarde versionnée avec copies | ✅ v13 |
 | Publication sur GitHub Pages | ✅ |
 
 Critère : creuser, acheter un mineur, fermer, revenir et retrouver sa progression. ✅
@@ -30,7 +30,7 @@ Critère : creuser, acheter un mineur, fermer, revenir et retrouver sa progressi
 | Équilibrage mesuré par simulation | ✅ P1 ≈ 30 min, remontée ≈ 1 h 45 |
 | Robustesse (audit 1 à 5) | ✅ |
 | Corriger les bugs Surchauffe/Ruée et diamants (HANDOFF §5) | ⏳ |
-| Manifeste PWA, service worker, CSP | ⏳ |
+| Manifeste PWA, service worker, CSP | ✅ |
 | Grands nombres (break_infinity) | ⏳ |
 | Test sur vrai iPhone | ⏳ |
 
@@ -46,7 +46,7 @@ Critère : une session de 30 min est autonome et rien ne bloque. À valider sur 
 | Remontée et arbre de surface | ✅ (sonar à brancher) |
 | Succès, objectifs, boosts | ✅ |
 | Skins des mineurs (15) | ✅ |
-| Types de mineurs avancés (GDD §10) | ⏳ Spécifié |
+| Types de mineurs (T1-T8, capacités, synergies) | ✅ sauf Détecteur |
 | Cailloux Gemini, jauge habillée (fill, curseur, jalons, record) | ⏳ Assets prêts |
 | Audio, vibrations, écran Réglages | ⏳ |
 
@@ -69,4 +69,5 @@ Critère : un cycle complet tap, automatisation, palier, remontée, sans bug blo
 | 2026-12-19 | Grille de cailloux, spec v2 (PV, mineurs, remontée), style v4, économie 4 minerais |
 | 2026-12-20 | Grille 6 × 8, boutique à onglets, équilibrage v1 et v2, publication GitHub Pages |
 | 2026-12-20 | Trésors (v10), options v4/v5 (v11), assets Gemini, profondeur (v12), audit et correctifs |
+| 2026-12-20 | Types de mineurs, PWA (manifeste, service worker, CSP), sauvegarde v13 |
 | 2026-12-20 | Réécriture complète de la documentation |

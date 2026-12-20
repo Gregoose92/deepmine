@@ -9,7 +9,7 @@ Source : `app/src/core/game.js` (2026-12-20). En cas d'écart, le code fait foi.
 | Tick | 0,1 s (10 Hz) | `TICK_SEC` |
 | Grille | 6 colonnes × 8 lignes visibles | `COLS`, `VISIBLE_ROWS` |
 | Profondeur | tableaux cassés × 5 m (×1,2 avec le nœud 9) | `ROW_M` |
-| PV d'un caillou | `1970 × 1,09^(m/10)`, ±20 % de jitter, 12 % de cases vides | `PV_BASE` |
+| PV d'un caillou | `2280 × 1,09^(m/10)`, ±20 % de jitter, 12 % de cases vides | `PV_BASE` |
 | Remise en état d'une case | après 10 s sans coup : +5 % des PV max par seconde | `regen` |
 | Seuil de remontée | 520 m | `PRESTIGE_MIN_M` |
 | Hors-ligne | mineurs seuls, 8 h (12 h avec le nœud 6) | `M.offlineCapSec` |
@@ -72,7 +72,31 @@ Coût au niveau `n` = `base × croissance^n`. « Déblocage » : palier ou condi
 
 Spécialisation (un mineur libre) : 800 or (−20 % avec le nœud 8). Condition : B3, A2 niveau 5, palier P2. Foreur : ×1,5 de dégâts/s. Prospecteur : ×0,8 de dégâts/s, chance de filon des mineurs augmentée proportionnellement à sa part.
 
-**Milestones** : les options A4, A5, A6, A7, B4, B5, B6, M1 à M4 doublent leur effet à chaque palier de niveau atteint (10, 25, 50, 100) : ×2, ×4, ×8, ×16. Les autres améliorations n'en ont pas.
+### Types de mineurs (onglet Mineurs, sauvegarde v13)
+
+| Code | Nom | Effet par niveau | Monnaie | Base | ×/niv | Max | Condition |
+|---|---|---|---|---|---|---|---|
+| T1 | Équipe I | +0,5 % de dégâts par mineur de base | cuivre | 300 | 1,4 | 10 | B3 |
+| T2 | Équipe II | +0,5 % de dégâts des mineurs de base | fer | 1 200 | 1,5 | 10 | P1 |
+| T3 | Forage I | +5 % de dégâts/s des foreurs | cuivre | 500 | 1,4 | 10 | 1 foreur |
+| T4 | Forage II | +5 % de dégâts/s des foreurs | fer | 2 000 | 1,5 | 10 | P1, 1 foreur |
+| T5 | Concentration | +1 s de Forage | or | 4 000 | 1,5 | 5 | P2, stade 2 |
+| T6 | Flair I | +0,5 % de chance de trésor | cuivre | 400 | 1,4 | 10 | 1 prospecteur |
+| T7 | Flair II | +0,5 % de chance de filon des mineurs | fer | 1 500 | 1,4 | 10 | P1, 1 prospecteur |
+| T8 | Sonde | +1 s de Détecteur (**sans effet** : Détecteur pas codé) | or | 5 000 | 1,5 | 5 | P2, stade 2 |
+
+| Capacité | Règle dans le code |
+|---|---|
+| Passif Équipe (base) | +0,5 % de dégâts par mineur de base au-delà du premier, plafond +15 %, + T1/T2 |
+| Synergie Binôme | 5 foreurs et 5 prospecteurs : +10 % de dégâts des mineurs |
+| Synergie Équipe complète | 5 de base, 5 foreurs, 5 prospecteurs : +5 % de minerais |
+| Forage (stade ≥ 2, automatique) | Foreurs ×2 pendant 15 s (20 s au stade 3, + T5), toutes les 90 s. Éclat du stade 4 : pas codé |
+| Coup d'équipe (stade ≥ 2, automatique) | 3 coups de la puissance du tap sur une case toutes les 30 s (25 s au stade 3) ; stade 4 : une ligne de 4 cases |
+| Détecteur (prospecteur) | **Pas codé** |
+| Effet monde foreur | +0,5 % par foreur (plafond 10 %) qu'un tableau cassé compte double (+5 m) |
+| Effet monde prospecteur | +1 % de géode par prospecteur (plafond 10 %) |
+
+**Milestones** : les options A4, A5, A6, A7, B4, B5, B6, M1 à M4, T1 à T4 doublent leur effet à chaque palier de niveau atteint (10, 25, 50, 100) : ×2, ×4, ×8, ×16. Les autres améliorations n'en ont pas.
 
 ## 4. Formules principales
 
@@ -159,11 +183,11 @@ Diamants à la remontée : `plancher(√(profondeur max / 50))`, ×1,1 avec le n
 
 ## 9. Rythme mesuré
 
-| Jalon | Cible | Dernière mesure (dev, `PV_BASE` = 1970, après profondeur et dégâts groupés) | Audit (seed 1234) |
+| Jalon | Cible | Dernière mesure (dev, `PV_BASE` = 2280, types de mineurs inclus) | Audit (seed 1234, version v12) |
 |---|---|---|---|
-| P1 (50 m) | ≈ 30 min | 30,7 min (seed 1234) · 29,3 min (seed 42) | 30,5 min |
+| P1 (50 m) | ≈ 30 min | 30,3 min · 29,8 min (seeds 1234 et 42) | 30,5 min |
 | P2 (200 m) | ≈ 1 h | · | 56,5 min |
 | P3 (500 m) | · | · | 1 h 42 |
-| 1ʳᵉ remontée (520 m) | ≈ 2 h | ≈ 1 h 45 | 1 h 45 |
+| 1ʳᵉ remontée (520 m) | ≈ 2 h | 1 h 45 à 1 h 50 | 1 h 45 |
 
-Historique de `PV_BASE` : 10 → 20 (équilibrage v1) → 2150 (v2) → 2300 (options v4/v5) → 1970 (dégâts des mineurs groupés).
+Historique de `PV_BASE` : 10 → 20 (équilibrage v1) → 2150 (v2) → 2300 (options v4/v5) → 1970 (dégâts des mineurs groupés) → 2280 (types de mineurs).
