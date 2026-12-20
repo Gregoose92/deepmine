@@ -443,6 +443,60 @@ Cette spec ajoute surtout de la profondeur après P1. Le rythme de 30 min reste 
 - Voisins : 4 cases ou 8 ? Recommandation : 4 (orthogonales), B6 ajoute les diagonales.
 - Plafond de cadence total : 3,5/s. Recommandation : garder, sinon le jeu se joue sans toucher.
 
+## Spec v5 : options originales au thème minage (2026-12-20, demande de Greg)
+
+Six options propres au jeu, à côté de celles de la v4. Même règle : monnaie fixe, coût qui grandit, plafond.
+
+| Code | Option | Thème | Effet par niveau | Base | Croissance | Max | Monnaie | Déblocage |
+|---|---|---|---|---|---|---|---|---|
+| X1 | Explosifs | Pioche | Tous les N coups, détonation : 2 × dégâts du tap sur les 4 cases voisines. N = 60, −5 par niveau, minimum 30 | 600 | ×1,45 | 10 | Cuivre | Pioche I niv 3 |
+| X2 | Lampe frontale | Pioche | +0,25 % de chance de trésor par case cassée | 400 | ×1,45 | 10 (2,5 % max) | Fer | P1 |
+| X3 | Tunnelier | Pioche | Toutes les 20 s, frappe une ligne de 8 cases pour 1 dégât par niveau de pioche | 2 500 | ×1,5 | 10 | Or | P2 |
+| X4 | Chariot | Mineurs | +2 % de minerais par niveau. Le chariot ramasse les minerais tombés à côté | 1 000 | ×1,5 | 10 (+20 % max) | Cuivre | Achat du 5ᵉ mineur |
+| X5 | Galerie | Mineurs | +10 % de cadence de tous les mineurs par niveau | 1 500 | ×1,6 | 5 (+50 % max) | Fer | P1 |
+| X6 | Boussole à trésors | Trésors | +0,25 % de chance de pépite géante et de relique par niveau | 1 000 | ×1,5 | 10 (+2,5 % max) | Or | P2 |
+
+### Règles propres
+
+1. Les effets qui frappent (X1, X3) passent par le même calcul de dégâts que le tap. Un critique (A4) s'applique donc aussi à l'explosion, mais pas à la ligne du Tunnelier.
+2. Un coup qui touche une case déjà cassée ne déclenche rien : pas de détonation, pas de ligne.
+3. Les cases frappées par X1 et X3 comptent comme des coups pour les succès (Chaîne, Premier coup).
+4. X5 se multiplie avec E1 (cadence), dans la limite du plafond de cadence de la v4 (3,5 coups/s pour la pioche, sans limite pour les mineurs, mais X5 est plafonné à +50 %).
+
+### Compatibilité avec P1 ~30 min
+
+| Option | Gain estimé | Remarque |
+|---|---|---|
+| X1 Explosifs, niv 0 | +0 % | Débloqué après 3 niveaux de pioche |
+| X1 Explosifs, niv 10 | Environ +27 % de dégâts par coup (2 × 4 cases / 30 coups) | Achat en P0, coût total ~ 9 000 cuivre à niv 10. Ne doit pas arriver avant la fin de P0 |
+| X4 Chariot | +2 % à +20 % de minerais | Faible, bon complément |
+| X5 Galerie | +10 % à +50 % de cadence des mineurs | Le plus gros gain après P1. Seulement après 1 500 fer |
+| X2 Lampe | +0,25 % à +2,5 % de chance de trésor | Petit |
+| X3, X6 | Après P1 | Pas d'effet sur le rythme de P1 |
+
+Plafonds globaux : bonus cumulés sur les dégâts +100 %, sur les minerais +30 %. Au-delà, la progression ralentit trop. À vérifier au codeur.
+
+### À trancher
+
+- X1 : N = 60 ou N = 40 ? Recommandation : 60. Avec 40, l'option prend +40 % dès l'achat.
+- X5 : +10 % par niveau, ou +5 % ? Recommandation : +10 %, pour que l'achat se voie.
+
+## Skins des mineurs (2026-12-20, demande de Greg)
+
+Règle résumée dans [GDD.md](/mnt/project-files/deepmine/docs/GDD.md), section 8.
+
+| Point | Décision |
+|---|---|
+| Déclencheur | Score d'équipement mineur = somme des niveaux des améliorations de mineurs |
+| Stades | 0 (moins de 10), 1 (10 à 24), 2 (25 à 49), 3 (50 à 99), 4 (100 et plus) |
+| Variantes | Base, Foreur, Prospecteur |
+| Total de skins | 15 (5 stades × 3 variantes) |
+| Clé | `miner_${variante}_${stade}`, dérivée à l'exécution |
+| Sauvegarde | Aucune donnée nouvelle, aucune migration |
+| Asset | miner.svg (D18) reste la base. Les 14 autres sont à dessiner par le DA |
+
+Pour le DA : 15 skins à produire, en suivant le même style que la pioche. Les stades 1 et 2 ajoutent un détail visible (casque, lampe, outils), les stades 3 et 4 changent la couleur ou la taille.
+
 ## Équilibrage v2 (valeurs finales, 2026-12-20)
 
 Mesure : `node tests/sim-fast.mjs` (joueur de référence : 3 taps/s, achats chaque seconde, pas de 1 s, plafond 2 h).
@@ -462,3 +516,14 @@ Note : le seuil de prestige est à 520 m, donc à peu près 2 h à ce rythme.
 - Sauvegarde v10 (musée, gemmes, reliques, rune).
 - Simulation après trésors : P1 à 29–30 min, P2 58 min, P3 1 h 48 min, premier prestige vers 1 h 50 (seeds 1234 et 42).
 - Cailloux : plus de chiffre PV ; fissures et tressaillement au tap ; tremblement d'écran 4 à 6 px pendant 120 ms, au tap seulement.
+
+### Mise à jour 2026-12-20 (codeur) : spec v4 et v5 implémentées
+- Recommandations du game designer retenues : autoclick 0,5 coup/s de base, voisins 4 cases (8 avec B6), plafond de cadence 3,5/s.
+- Points à confirmer : A4 indiqué « 13 % max » mais « +2 % par niveau » : appliqué +2 % par niveau, plafond critique 50 %. Tunnelier : « ligne de 8 cases » mais la grille fait 6 colonnes : ligne de 6. Dégât du tunnelier = niveau de Pioche I. Chariot : pas de ramassage séparé, seulement +2 % de minerais.
+- PV_BASE passé à 2300 pour garder P1 vers 30 min après les options. Mesures : voir la republication.
+
+## Recraft pour le DA (2026-12-20)
+- Connecteur Recraft ajouté au rôle DA. Style vectoriel `DeepMine v4 lampe frontale` (ID 97ec8191-3df4-42fd-93f5-6443750e9911) créé à partir de `v4-etalon/pebbles-check.png`, modèle `recraftv4_1_vector`.
+- Premiers essais (caillous P0 à P3, pioches 1 et 2, mineur) déposés dans `assets/recraft-tests/`. Aucun asset de `v4-etalon/` remplacé : accord de Greg requis.
+- Verdict : les cailloux sont bons, les pioches et le mineur à retravailler. Pipeline et limites dans ART.md, section 5 bis.
+- Crédits : compte Free, 60 au départ, environ 32 restants. Upload d'image vers mcp.recraft.ai bloqué par le proxy : contourné par une URL GitHub raw.

@@ -169,10 +169,10 @@ export function drawMarkers(ctx, w, state, now) {
 // Mineurs automatiques : un petit mineur arrive sur la case, frappe avec sa pioche, puis repart.
 // fx.visits : { x, y, t, side } ; t en secondes, durée VISIT_S.
 const VISIT_S = 0.6;
-export function spawnMinerVisit(fx, x, y) {
+export function spawnMinerVisit(fx, x, y, variant = 'base') {
   fx.visits = fx.visits || [];
   if (fx.visits.length > 6) return;
-  fx.visits.push({ x, y, t: 0, side: Math.random() < 0.5 ? -1 : 1 });
+  fx.visits.push({ x, y, t: 0, variant, side: Math.random() < 0.5 ? -1 : 1, delay: Math.random() * 0.08 }); // décalage : pas tous synchro
 }
 
 export function stepVisits(fx, dt) {
@@ -180,47 +180,72 @@ export function stepVisits(fx, dt) {
   fx.visits = (fx.visits || []).filter((v) => v.t < VISIT_S);
 }
 
-export function drawMinerVisits(ctx, fx, cs, img) {
+// pose : { rest, up, hit }. Si up/hit manquent, animation légère sur l'image de repos.
+// Pose : repos → levée (0,06–0,14 s) → impact (0,14–0,22 s, avec petit élan) → repos, fondu à 0,6 s.
+export function drawMinerVisits(ctx, fx, cs, poseFor) {
   for (const v of fx.visits || []) {
-    const k = v.t / VISIT_S;                       // 0 → 1
+    const pose = poseFor(v.variant);
+    const tt = v.t - (v.delay || 0);
+    if (tt < 0) continue;
+    const k = tt / VISIT_S;                        // 0 → 1
+    if (k > 1) continue;
     const s = cs * 0.7;
-    const ease = Math.sin(k * Math.PI);            // arrive, frappe, repart
-    const ox = v.side * cs * 0.6 * (1 - ease);      // glisse depuis le côté, sans tremblement
-    const swing = Math.sin(k * Math.PI * 2) * 0.5; // un seul coup de pioche
+    const img = pose?.rest;
+    const alpha = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3);
     ctx.save();
-    ctx.globalAlpha = k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3); // reste lisible, puis disparaît
-    ctx.translate(v.x + ox, v.y);
-    ctx.rotate(swing * v.side * 0.4);
-    if (img) ctx.drawImage(img, -s / 2, -s / 2, s, s);
+    ctx.globalAlpha = alpha;
+    if (pose && pose.up && pose.hit) {
+      // glisse depuis le côté pendant 0,06 s, puis pose
+      const slide = v.side * cs * 0.6 * Math.max(0, 1 - tt / 0.06);
+      let frame = pose.rest, lunge = 0, rot = 0;
+      if (tt >= 0.06 && tt < 0.14) { frame = pose.up; rot = -0.15 * v.side; }
+      else if (tt >= 0.14 && tt < 0.22) { frame = pose.hit; lunge = cs * 0.06; rot = 0.12 * v.side; }
+      ctx.translate(v.x + slide, v.y + lunge);
+      ctx.rotate(rot);
+      if (frame) ctx.drawImage(frame, -s / 2, -s / 2, s, s);
+    } else {
+      // animation légère (stades sans pose) : arrive, frappe, repart
+      const ease = Math.sin(k * Math.PI);
+      const ox = v.side * cs * 0.6 * (1 - ease);
+      const swing = Math.sin(k * Math.PI * 2) * 0.5;
+      ctx.translate(v.x + ox, v.y);
+      ctx.rotate(swing * v.side * 0.4);
+      if (img) ctx.drawImage(img, -s / 2, -s / 2, s, s);
+    }
     ctx.restore();
   }
 }
 
 // Pioche : frappe à chaque tap. Pivot du manche (16,56) dans un viewBox 64.
-export const PICK_DUR = 0.25;
+export const PICK_DUR = 0.15;
+const PICK_MAX = 8;
+// Pioche : une par clic. Pivot du manche à 25 % / 87,5 % de la boîte (16,56 sur 64).
 export function spawnPick(fx, x, y, lvl, cs) {
   fx.picks = fx.picks || [];
-  fx.picks.push({ x, y, t: 0, lvl, size: cs * 1.2 });
+  if (fx.picks.length >= PICK_MAX) fx.picks.shift();
+  fx.picks.push({ x, y, t: 0, lvl, size: cs * 1.5 });
 }
 export function drawPicks(ctx, fx, imgs) {
   for (const k of fx.picks || []) {
     const u = Math.min(1, k.t / PICK_DUR);
-    // lève (0 → 0,6), frappe (0,6 → 1) : rotation de ~110°
-    const ease = u < 0.6 ? u / 0.6 : 1 - ((u - 0.6) / 0.4) * 0.25;
-    const ang = -1.2 + 1.9 * ease;
-    const s = k.size / 64;
+    // levée (0 → 0,4), frappe nette (0,4 → 0,6), rebond (0,6 → 1)
+    let ang;
+    if (u < 0.4) ang = -1.0 * (1 - u / 0.4);             // levée : tête à gauche/haut
+    else if (u < 0.6) ang = 0.15 * ((u - 0.4) / 0.2);    // frappe : tête sur la case
+    else ang = 0.15 - 0.4 * ((u - 0.6) / 0.4);           // rebond : retour léger
     const img = imgs[Math.min(imgs.length - 1, Math.max(0, k.lvl))];
+    const S = k.size;
     ctx.save();
     ctx.globalAlpha = 1 - Math.max(0, (u - 0.85) / 0.15);
     ctx.translate(k.x, k.y);
     ctx.rotate(ang);
     if (img && img.complete && img.naturalWidth) {
-      ctx.drawImage(img, -16 * s, -56 * s, 64 * s, 64 * s);
+      ctx.drawImage(img, -0.25 * S, -0.875 * S, S, S);
     } else {
-      // repli : manche + tête dessinés en vectoriel
-      ctx.strokeStyle = '#140C2E'; ctx.lineCap = 'round'; ctx.lineWidth = 0.14 * k.size;
+      const s = S / 64;
+      ctx.strokeStyle = '#140C2E'; ctx.lineCap = 'round'; ctx.lineWidth = 0.14 * S;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26 * s, -32 * s); ctx.stroke();
-      ctx.strokeStyle = '#B8C2D6'; ctx.lineWidth = 0.08 * k.size;
+      ctx.strokeStyle = '#B8C2D6'; ctx.lineWidth = 0.08 * S;
       ctx.beginPath(); ctx.moveTo(14 * s, -40 * s); ctx.quadraticCurveTo(36 * s, -46 * s, 44 * s, -24 * s); ctx.stroke();
     }
     ctx.restore();

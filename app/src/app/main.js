@@ -2,13 +2,13 @@
 import {
   TICK_SEC, applyAction, tick, createState, depthM, GOALS, prestige, prestigePreview, offline,
   filonChance, tapPower, minerDps, minerCost, upgradeCost, palierUnlocked, UPGRADES, SURFACE,
-  ALL_UPGRADES, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR,
+  ALL_UPGRADES, minerStage, surfaceOwned, canSpecialize, specCost, untrainedMiners, M, COLS, ORES, oreShares, palierOf, FERVEUR,
   MINER_UPGRADES, minerFilonChance,
 } from '../core/game.js';
 import { fmt } from '../core/bignum.js';
 import { loadState, saveState } from '../save/save.js';
 import { ASSETS } from '../render/theme.js';
-import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus } from '../core/game.js';
+import { MUSEUM_SLOTS, GEM_SLOTS, RELIC_MAX, collectionBonus, SUCCESS, activateSurch, activateRuee } from '../core/game.js';
 import { drawMine, cellAt, cellSize } from '../render/view.js';
 import { drawGauge, drawFloaters, spawnImpact, stepImpact, drawImpact, drawPicks, spawnPick, stepFly, drawFly, drawMarkers, spawnMinerVisit, stepVisits, drawMinerVisits } from '../render/hud-fx.js';
 
@@ -34,7 +34,7 @@ const loadImage = (src) =>
     img.src = src;
   });
 
-const images = { rock: [], ores: [], ore: null, drill: null, miner: null, pick: [] };
+const images = { rock: [], ores: [], ore: null, drill: null, miner: null, pick: [], minerSkins: [], minerPose: {} };
 let state;
 const queue = [];
 const fx = { floaters: [], slide: 0, hits: [], shards: [], shake: 0, flash: 0, picks: [] };
@@ -106,6 +106,8 @@ $('shop').addEventListener('click', (e) => {
   const sp = e.target.closest('[data-spec]');
   if (sp && !sp.disabled) queue.push({ type: 'buySpec', spec: sp.dataset.spec });
   if (e.target.closest('[data-ferveur]')) queue.push({ type: 'ferveur' });
+  if (e.target.closest('[data-surch]')) queue.push({ type: 'surch' });
+  if (e.target.closest('[data-ruee]')) queue.push({ type: 'ruee' });
   const sf = e.target.closest('[data-surface]');
   if (sf && !sf.disabled) queue.push({ type: 'buySurface', id: Number(sf.dataset.surface) });
   if (e.target.closest('[data-prestige]')) doPrestige();
@@ -185,6 +187,10 @@ function upgradeRow(code) {
 
 let shopTab = 'mineurs';
 
+function boostBusy() {
+  return state.fervent > 0 || state.surch > 0 || state.ruee > 0;
+}
+
 function renderShop() {
   const mCost = minerCost(state.miners);
   const mOk = state.wallet.cuivre >= mCost;
@@ -216,15 +222,22 @@ function renderShop() {
       ${specBtn('prospecteur', 'Prospecteur', 'Filons ×2, −20 % dégâts/s')}
     </div>
     <p class="goalsTitle">Améliorations des mineurs</p>
-    ${['E1', 'E2', 'E3', 'E4'].map(upgradeRow).join('')}`;
+    ${['E1', 'E2', 'E3', 'E4', 'M1', 'M2', 'M3', 'M4', 'X4', 'X5'].map(upgradeRow).join('')}`;
 
   // Onglet Pioche : tout ce qui améliore le clic
   const pioche = `
     <p class="help">Chaque coup de la pioche donne des minerais. Ces améliorations rendent chaque coup plus fort ou plus rare à rater.</p>
-    ${['A1', 'B1', 'C1', 'D2', 'D1'].map(upgradeRow).join('')}
+    ${['A1', 'B1', 'C1', 'D2', 'D1', 'A4', 'A5', 'A6', 'A7', 'B4', 'B5', 'B6', 'X1', 'X2', 'X3', 'X6'].map(upgradeRow).join('')}
     <p class="goalsTitle">Ferveur</p>
     <button class="buy wide ${state.fervent > 0 || state.ferveurCd > 0 ? 'b-off' : 'b-secondary'}" data-ferveur ${state.fervent > 0 || state.ferveurCd > 0 ? 'disabled' : ''}>
       ${state.fervent > 0 ? `Active : ${Math.ceil(state.fervent)} s` : state.ferveurCd > 0 ? `Recharge : ${Math.ceil(state.ferveurCd)} s` : `Ferveur : +50 % dégâts pendant ${FERVEUR.duration} s`}
+    </button>
+    <p class="goalsTitle">Boosts (un seul à la fois)</p>
+    <button class="buy wide ${state.surch > 0 || state.surchCd > 0 || boostBusy() ? 'b-off' : 'b-secondary'}" data-surch ${state.surch > 0 || state.surchCd > 0 || boostBusy() ? 'disabled' : ''}>
+      ${state.surch > 0 ? `Surchauffe active : ${Math.ceil(state.surch)} s` : state.surchCd > 0 ? `Surchauffe : ${Math.ceil(state.surchCd)} s` : 'Surchauffe : autoclick ×2 pendant 10 s'}
+    </button>
+    <button class="buy wide ${state.ruee > 0 || state.rueeCd > 0 || boostBusy() ? 'b-off' : 'b-secondary'}" data-ruee ${state.ruee > 0 || state.rueeCd > 0 || boostBusy() ? 'disabled' : ''}>
+      ${state.ruee > 0 ? `Ruée active : ${Math.ceil(state.ruee)} s` : state.rueeCd > 0 ? `Ruée : ${Math.ceil(state.rueeCd)} s` : 'Ruée : critiques ×2 pendant 20 s'}
     </button>
     <p class="goalsTitle">Objectifs</p>
     <ul class="goals">${GOALS.map((g) => `<li class="${state.goals[g.id] ? 'done' : ''}">${state.goals[g.id] ? '✔' : '○'} ${g.label}</li>`).join('')}</ul>`;
@@ -298,7 +311,7 @@ function frame(now) {
         spawnImpact(fx, cx, cy, res.hit, state.rows[r] ? state.rows[r][c] : 0, res.filon);
         // Pas de "+N" sur la pierre : le gain part vers le compteur du HUD (pioche animée à la place)
         const lvl = ['A1', 'B1', 'C1', 'D2'].filter((k) => state.up[k] > 0).length;
-        spawnPick(fx, cx + cs * 0.35, cy + cs * 0.45, Math.max(0, lvl - 1), cs);
+        spawnPick(fx, cx - cs * 0.6, cy + cs * 0.7, Math.max(0, lvl - 1), cs); // pivot du manche, la tête frappe la case
         fx.jolt = { r, c, t: 0 };
         if (res.treasure) fx.floaters.push({ x: cx, y: cy - cs * 0.3, life: 1.6, vy: -0.8, text: res.treasure.text, crit: true });
         if (res.pepite) navigator.vibrate?.(18);
@@ -312,7 +325,7 @@ function frame(now) {
     for (const h of r.hits.slice(0, 3)) {
       const cx = h.c * cs0 + cs0 / 2;
       const cy = h.r * cs0 + cs0 / 2;
-      spawnMinerVisit(fx, cx, cy);
+      spawnMinerVisit(fx, cx, cy, h.variant);
       if (fx.shards.length < 80) spawnImpact(fx, cx, cy, h.dmg, state.rows[h.r] ? state.rows[h.r][h.c] : 0, h.filon, false);
     }
     for (const id of r.goals) showBanner(`Objectif : ${GOALS.find((g) => g.id === id).label}`);
@@ -347,7 +360,14 @@ function frame(now) {
 
   drawMine(ctx, w, h, state, images, fx);
   drawMarkers(ctx, w, state, now);
-  drawMinerVisits(ctx, fx, cellSize(w), images.miner);
+  const stage = minerStage(state);
+  // Chaque coup de mineur prend la skin de sa variante (base, foreur, prospecteur) au stade courant
+  const poseFor = (variant) => ({
+    rest: images.minerSkinsBy?.[variant]?.[stage] || images.miner,
+    // Poses de frappe : seulement pour la variante base (les autres : animation légère)
+    ...(variant === 'base' ? images.minerPose[stage] || {} : {}),
+  });
+  drawMinerVisits(ctx, fx, cellSize(w), poseFor);
   drawImpact(ctx, fx);
   drawPicks(ctx, fx, images.pick);
   drawFly(ctx, fx);
@@ -388,8 +408,21 @@ async function start() {
   images.ores = await Promise.all(ORES.map((o) => loadImage(ORE_ICON[o])));
   images.drill = await loadImage(ASSETS.drill);
   images.miner = await loadImage(ASSETS.miner);
-  images.pick = await Promise.all(ASSETS.pickaxe.map(loadImage));
-  images.pick = images.pick.filter(Boolean);
+  // Skins mineur par stade : PNG v5, repli sur le SVG v4 image par image
+  images.minerSkinsBy = {};
+  for (const [variant, list] of Object.entries(ASSETS.minerSkinVar)) {
+    const skins = await Promise.all(list.map(loadImage));
+    images.minerSkinsBy[variant] = skins.map((img) => img || images.miner);
+  }
+  images.minerSkins = images.minerSkinsBy.base;
+  images.minerPose = {};
+  for (const [st, p] of Object.entries(ASSETS.minerPose)) {
+    images.minerPose[st] = { up: await loadImage(p.up), hit: await loadImage(p.hit) };
+  }
+  // Pioches : PNG v5 si présents, sinon SVG v4 (repli image par image)
+  const pngs = await Promise.all(ASSETS.pickaxePng.map(loadImage));
+  const svgs = await Promise.all(ASSETS.pickaxe.map(loadImage));
+  images.pick = pngs.map((img, i) => img || svgs[i]).filter(Boolean);
   if (state.lastSeen && Date.now() - state.lastSeen > 60_000) {
     const r = offline(state, Date.now() - state.lastSeen);
     if (r.produced > 0) {
@@ -446,5 +479,11 @@ function renderCollection() {
   setIfChanged($('collection'), `
     <p class="hint">Bonus actifs : ${bonusTxt} · Gemmes : ${gemTotal}</p>
     ${museum}${gems}${relics}
-    <p class="hint">Les fossiles et les gemmes restent après le prestige. Les reliques repartent à zéro.</p>`);
+    <p class="hint">Les fossiles et les gemmes restent après le prestige. Les reliques repartent à zéro.</p>${succesList()}`);
+}
+
+// Succès (spec v4 §4) : liste et état, dans l'onglet Collection.
+const SUCC_NAME = { premier: 'Premier coup (100 coups)', casseur: 'Casseur (1 000 cailloux)', critique: 'Critique (500 critiques)', chaine: 'Chaîne (100 coups voisins)', equipe: 'Équipe (10 mineurs)', p1: 'Palier P1 atteint', p2: 'Palier P2 atteint', p3: 'Palier P3 atteint' };
+function succesList() {
+  return `<p class="goalsTitle">Succès</p><ul class="goals">${SUCCESS.map((s) => `<li class="${state.stat.done[s.id] ? 'done' : ''}">${state.stat.done[s.id] ? '✔' : '○'} ${SUCC_NAME[s.id]}</li>`).join('')}</ul>`;
 }

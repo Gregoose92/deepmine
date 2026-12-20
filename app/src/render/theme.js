@@ -28,7 +28,18 @@ export const ASSETS = {
   ore: { copper: 'assets/v4-etalon/ore-copper.svg' },
   drill: 'assets/v4-etalon/machine-drill.svg',
   miner: 'assets/v4-etalon/miner.svg',
+  // Skins par stade (GDD §9) : clé miner_<variante>_<stade>, PNG v5 ; repli sur miner.svg
+  minerSkin: [0, 1, 2, 3, 4].map((s) => `assets/v5-gemini/miner_base_${s}.png`),
+  // Skins par variante et stade : clé miner_<variante>_<stade>
+  minerSkinVar: {
+    base: [0, 1, 2, 3, 4].map((s) => `assets/v5-gemini/miner_base_${s}.png`),
+    foreur: [0, 1, 2, 3, 4].map((s) => `assets/v5-gemini/miner_foreur_${s}.png`),
+    prospecteur: [0, 1, 2, 3, 4].map((s) => `assets/v5-gemini/miner_prospecteur_${s}.png`),
+  },
+  // Poses de frappe par stade (pioche levée, impact). Stades sans pose : animation légère.
+  minerPose: { 1: { up: 'assets/v5-gemini/miner_base_1_up.png', hit: 'assets/v5-gemini/miner_base_1_hit.png' } },
   treasure: { fossile: 'assets/v4-etalon/treasures/fossile.svg', gemme: 'assets/v4-etalon/treasures/gemme.svg', geode: 'assets/v4-etalon/treasures/geode.svg', bourse: 'assets/v4-etalon/treasures/bourse.svg', coffre: 'assets/v4-etalon/treasures/coffre.svg', 'pepite-geante': 'assets/v4-etalon/treasures/pepite-geante.svg', rune: 'assets/v4-etalon/treasures/rune.svg', relique: 'assets/v4-etalon/treasures/relique.svg' },
+  pickaxePng: ['assets/v5-gemini/pickaxe-1.png', 'assets/v5-gemini/pickaxe-2.png', 'assets/v5-gemini/pickaxe-3.png', 'assets/v5-gemini/pickaxe-4.png'],
   pickaxe: ['assets/v4-etalon/pickaxe-1.svg', 'assets/v4-etalon/pickaxe-2.svg', 'assets/v4-etalon/pickaxe-3.svg', 'assets/v4-etalon/pickaxe-4.svg'],
 };
 
