@@ -1,6 +1,6 @@
 // Service worker DeepMine. Cache versionné : changer VERSION à chaque publication.
 // Réseau d'abord (version publiée), cache si hors-ligne. La sauvegarde (localStorage) n'est jamais touchée.
-const VERSION = 'deepmine-shell-2026-12-20-g';
+const VERSION = 'deepmine-shell-2026-12-20-h';
 // Fichiers nécessaires au démarrage : si l'un manque, l'installation échoue (on réessaie plus tard).
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 // Images et SVG : précachés au mieux (un échec ne bloque pas l'installation).
