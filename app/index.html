@@ -124,6 +124,23 @@
   .node.locked { opacity: .5; }
   .node:disabled { opacity: .5; }
 </style>
+<script>
+  // Garde de démarrage : affiche une erreur même si le module principal ne se charge pas.
+  (function () {
+    function show(msg) {
+      var b = document.getElementById('errBanner');
+      if (!b) return;
+      var t = b.firstChild;
+      b.hidden = false;
+      b.setAttribute('data-start', '1');
+      b.childNodes[0].nodeValue = 'Erreur de démarrage : ' + String(msg).slice(0, 160) + ' ';
+    }
+    window.addEventListener('error', function (e) { show(e.message || (e.error && e.error.message) || 'erreur'); });
+    window.addEventListener('unhandledrejection', function (e) { show((e.reason && e.reason.message) || e.reason || 'promesse rejetée'); });
+    window.__deepmineStarted = false;
+    setTimeout(function () { if (!window.__deepmineStarted) show('le jeu ne s’est pas lancé (script principal non chargé)'); }, 4000);
+  })();
+</script>
 </head>
 <body>
 <header class="hud">
